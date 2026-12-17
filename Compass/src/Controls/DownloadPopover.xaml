@@ -7,152 +7,72 @@
     xmlns:vm="using:Compass.ViewModels"
     xmlns:converters="using:Compass.Converters"
     mc:Ignorable="d"
-    d:DesignWidth="360"
+    d:DesignWidth="380"
     d:DesignHeight="400">
 
     <UserControl.Resources>
         <converters:BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+        <converters:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVisConverter" />
     </UserControl.Resources>
 
-    <Border x:Name="PopoverBorder"
-        Background="{ThemeResource SurfaceBrush}"
-        BorderBrush="{ThemeResource OutlineBrush}"
-        BorderThickness="1"
-        CornerRadius="8"
-        Padding="0"
-        MinWidth="360"
-        MaxWidth="420"
-        MaxHeight="480"
-        Effect="{StaticResource Elevation4Shadow}"
-        Visibility="Collapsed"
-        RenderTransformOrigin="0.5,0.5">
-        <Border.RenderTransform>
-            <CompositeTransform x:Name="PopoverTransform" ScaleX="0.9" ScaleY="0.9" TranslateY="-10" />
-        </Border.RenderTransform>
-
+    <Border x:Name="RootBorder" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="12" Padding="0" Width="380" Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
         <Grid RowDefinitions="Auto,*,Auto">
             <!-- Header -->
-            <Border Grid.Row="0"
-                Background="{ThemeResource SurfaceVariantBrush}"
-                BorderBrush="{ThemeResource OutlineBrush}"
-                BorderThickness="0,0,0,1"
-                Padding="12"
-                CornerRadius="8,8,0,0">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon Glyph="\uE896" FontSize="16" Foreground="{ThemeResource PrimaryBrush}" VerticalAlignment="Center" />
-                        <TextBlock Text="Downloads" Style="{StaticResource TitleSmallTextStyle}" FontWeight="Medium" VerticalAlignment="Center" />
-                        <TextBlock x:Name="ActiveCountText"
-                            Text="{Binding ActiveDownloads.Count, Mode=OneWay, Converter={StaticResource DownloadCountConverter}}"
-                            Style="{StaticResource LabelSmallTextStyle}"
-                            Foreground="{ThemeResource OnSurfaceVariantBrush}"
-                            VerticalAlignment="Center"
-                            Margin="8,0,0,0" />
-                    </StackPanel>
-                    <Button Style="{StaticResource ToolbarButtonStyle}"
-                        Padding="8"
-                        ToolTipService.ToolTip="Clear completed"
-                        Click="OnClearCompletedClick"
-                        Visibility="{Binding RecentDownloads.Count, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
-                        <FontIcon Glyph="\uE74D" FontSize="12" /> <!-- Clear -->
+            <Border Grid.Row="0" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="0,0,0,1" Padding="16,12">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <FontIcon Glyph="\uE896" FontSize="20" Foreground="{ThemeResource PrimaryBrush}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="Downloads" Style="{StaticResource TitleSmallTextStyle}" FontWeight="Medium" VerticalAlignment="Center" />
+                    <Button Grid.Column="2" Style="{StaticResource ToolbarButtonStyle}" Width="32" Height="32" Padding="0" Command="{Binding ClearCompletedCommand}" ToolTipService.ToolTip="Clear Completed">
+                        <FontIcon Glyph="\uE74D" FontSize="14" />
                     </Button>
                 </Grid>
             </Border>
 
             <!-- Downloads List -->
-            <ScrollViewer Grid.Row="1"
-                VerticalScrollBarVisibility="Auto"
-                HorizontalScrollBarVisibility="Disabled"
-                Padding="8">
-                <ItemsControl ItemsSource="{Binding ActiveDownloads, Mode=OneWay}">
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="350">
+                <ItemsControl x:Name="DownloadsList" ItemsSource="{Binding Downloads, Mode=OneWay}">
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:DownloadService+DownloadItem">
-                            <Border x:Name="DownloadItemBorder"
-                                Background="{ThemeResource SurfaceBrush}"
-                                BorderBrush="{ThemeResource OutlineBrush}"
-                                BorderThickness="1"
-                                CornerRadius="8"
-                                Padding="12"
-                                Margin="0,0,0,8"
-                                Effect="{StaticResource Elevation1Shadow}">
-                                <Grid RowDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
-                                    <!-- File Info -->
-                                    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                        <FontIcon Glyph="{x:Bind MimeType, Converter={StaticResource MimeTypeToIconConverter}, Mode=OneWay}"
-                                            FontSize="24"
-                                            Foreground="{ThemeResource PrimaryBrush}"
-                                            VerticalAlignment="Top" />
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock Text="{x:Bind FileName}" Style="{StaticResource BodySmallTextStyle}" TextTrimming="CharacterEllipsis" MaxLines="1" />
-                                            <TextBlock Text="{x:Bind Url, Converter={StaticResource UrlToDomainConverter}, Mode=OneWay}" Style="{StaticResource LabelSmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
-                                            <TextBlock Text="{x:Bind ReceivedBytes, Converter={StaticResource FileSizeConverter}, Mode=OneWay}" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                                            <TextBlock Text="/" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                                            <TextBlock Text="{x:Bind TotalBytes, Converter={StaticResource FileSizeConverter}, Mode=OneWay}" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                                        </StackPanel>
+                        <DataTemplate>
+                            <Border BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="0,0,0,1" Padding="16,12">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" RowDefinitions="Auto,Auto" RowSpacing="8">
+                                    <!-- File Icon -->
+                                    <Grid Grid.Row="0" Grid.Column="0" Grid.RowSpan="2" Width="40" Height="40" VerticalAlignment="Top" CornerRadius="8" Background="{ThemeResource SurfaceVariantBrush}">
+                                        <FontIcon Glyph="\uE8A4" FontSize="18" Foreground="{ThemeResource OnSurfaceVariantBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Grid>
 
-                                    <!-- Progress Bar -->
-                                    <ProgressBar Grid.Row="1"
-                                        Value="{x:Bind Progress, Mode=OneWay}"
-                                        Maximum="1"
-                                        Height="4"
-                                        Foreground="{ThemeResource PrimaryBrush}"
-                                        Background="{ThemeResource SurfaceVariantBrush}"
-                                        BorderThickness="0"
-                                        Style="{StaticResource SafariProgressBarStyle}"
-                                        Visibility="{x:Bind State, Converter={StaticResource IsInProgressConverter}, Mode=OneWay}" />
+                                    <!-- File Info -->
+                                    <StackPanel Grid.Row="0" Grid.Column="1" Spacing="4" MinWidth="0">
+                                        <TextBlock Text="{Binding FileName, Mode=OneWay}" Style="{StaticResource BodyMediumTextStyle}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Url, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                                    </StackPanel>
 
                                     <!-- Actions -->
-                                    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
-                                        <Button x:Name="PauseResumeButton"
-                                            Content="{x:Bind State, Converter={StaticResource PauseResumeTextConverter}, Mode=OneWay}"
-                                            Style="{StaticResource SecondaryButtonStyle}"
-                                            Padding="12,6"
-                                            Visibility="{x:Bind State, Converter={StaticResource IsPausableConverter}, Mode=OneWay}"
-                                            Click="OnPauseResumeClick"
-                                            Tag="{x:Bind}" />
-                                        <Button x:Name="CancelButton"
-                                            Content="Cancel"
-                                            Style="{StaticResource OutlineButtonStyle}"
-                                            Padding="12,6"
-                                            Visibility="{x:Bind State, Converter={StaticResource IsCancellableConverter}, Mode=OneWay}"
-                                            Click="OnCancelClick"
-                                            Tag="{x:Bind}" />
-                                        <Button x:Name="OpenButton"
-                                            Content="Open"
-                                            Style="{StaticResource PrimaryButtonStyle}"
-                                            Padding="12,6"
-                                            Visibility="{x:Bind State, Converter={StaticResource IsCompletedConverter}, Mode=OneWay}"
-                                            Click="OnOpenClick"
-                                            Tag="{x:Bind}" />
-                                        <Button x:Name="ShowInFolderButton"
-                                            Content="Show in Folder"
-                                            Style="{StaticResource SecondaryButtonStyle}"
-                                            Padding="12,6"
-                                            Visibility="{x:Bind State, Converter={StaticResource IsCompletedConverter}, Mode=OneWay}"
-                                            Click="OnShowInFolderClick"
-                                            Tag="{x:Bind}" />
-                                        <Button x:Name="RetryButton"
-                                            Content="Retry"
-                                            Style="{StaticResource PrimaryButtonStyle}"
-                                            Padding="12,6"
-                                            Visibility="{x:Bind State, Converter={StaticResource IsFailedConverter}, Mode=OneWay}"
-                                            Click="OnRetryClick"
-                                            Tag="{x:Bind}" />
-                                        <Button x:Name="RemoveButton"
-                                            Style="{StaticResource ToolbarButtonStyle}"
-                                            Padding="8"
-                                            MinWidth="32"
-                                            MinHeight="32"
-                                            ToolTipService.ToolTip="Remove from list"
-                                            Click="OnRemoveClick"
-                                            Tag="{x:Bind}"
-                                            Visibility="{x:Bind State, Converter={StaticResource IsRemovableConverter}, Mode=OneWay}">
+                                    <StackPanel Grid.Row="0" Grid.Column="2" Grid.RowSpan="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
+                                        <Button Style="{StaticResource ToolbarButtonStyle}" Width="28" Height="28" Padding="0" Tag="{Binding}" Click="OnPauseClick" Visibility="{Binding IsInProgress, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" ToolTipService.ToolTip="Pause">
+                                            <FontIcon Glyph="\uE769" FontSize="12" />
+                                        </Button>
+                                        <Button Style="{StaticResource ToolbarButtonStyle}" Width="28" Height="28" Padding="0" Tag="{Binding}" Click="OnResumeClick" Visibility="{Binding IsPaused, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" ToolTipService.ToolTip="Resume">
+                                            <FontIcon Glyph="\uE768" FontSize="12" />
+                                        </Button>
+                                        <Button Style="{StaticResource ToolbarButtonStyle}" Width="28" Height="28" Padding="0" Tag="{Binding}" Click="OnCancelClick" Visibility="{Binding CanCancel, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" ToolTipService.ToolTip="Cancel">
+                                            <FontIcon Glyph="\uE711" FontSize="12" />
+                                        </Button>
+                                        <Button Style="{StaticResource ToolbarButtonStyle}" Width="28" Height="28" Padding="0" Tag="{Binding}" Click="OnOpenClick" Visibility="{Binding IsCompleted, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" ToolTipService.ToolTip="Open">
+                                            <FontIcon Glyph="\uE73E" FontSize="12" />
+                                        </Button>
+                                        <Button Style="{StaticResource ToolbarButtonStyle}" Width="28" Height="28" Padding="0" Tag="{Binding}" Click="OnShowInFolderClick" Visibility="{Binding IsCompleted, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" ToolTipService.ToolTip="Show in Folder">
+                                            <FontIcon Glyph="\uE838" FontSize="12" />
+                                        </Button>
+                                        <Button Style="{StaticResource ToolbarButtonStyle}" Width="28" Height="28" Padding="0" Tag="{Binding}" Click="OnRemoveClick" Visibility="{Binding IsCompletedOrFailed, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" ToolTipService.ToolTip="Remove from List">
                                             <FontIcon Glyph="\uE711" FontSize="12" />
                                         </Button>
                                     </StackPanel>
+
+                                    <!-- Progress Bar -->
+                                    <ProgressBar Grid.Row="1" Grid.Column="1" Value="{Binding Progress, Mode=OneWay}" Maximum="1" Height="6" Foreground="{ThemeResource PrimaryBrush}" Background="Transparent" BorderThickness="0" Visibility="{Binding IsInProgressOrPaused, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" Style="{StaticResource SafariProgressBarStyle}" />
+
+                                    <!-- Status Text -->
+                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding StatusText, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" MinWidth="80" TextAlignment="Right" />
                                 </Grid>
                             </Border>
                         </DataTemplate>
@@ -161,22 +81,10 @@
             </ScrollViewer>
 
             <!-- Footer -->
-            <Border Grid.Row="2"
-                Background="{ThemeResource SurfaceVariantBrush}"
-                BorderBrush="{ThemeResource OutlineBrush}"
-                BorderThickness="0,1,0,0"
-                Padding="12"
-                CornerRadius="0,0,8,8"
-                Visibility="{Binding RecentDownloads.Count, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
-                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-                    <TextBlock Text="{Binding RecentDownloads.Count, Mode=OneWay, Converter={StaticResource RecentCountConverter}}"
-                        Style="{StaticResource BodySmallTextStyle}"
-                        Foreground="{ThemeResource OnSurfaceVariantBrush}"
-                        VerticalAlignment="Center" />
-                    <Button Content="Show All"
-                        Style="{StaticResource SecondaryButtonStyle}"
-                        Padding="12,6"
-                        Click="OnShowAllClick" />
+            <Border Grid.Row="2" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="0,1,0,0" Padding="16,12">
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Content="Open Downloads Page" Command="{Binding OpenDownloadsPageCommand}" Padding="12,8" />
+                    <Button Style="{StaticResource PrimaryButtonStyle}" Content="Clear Completed" Command="{Binding ClearCompletedCommand}" Padding="12,8" Visibility="{Binding HasCompletedDownloads, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
                 </StackPanel>
             </Border>
         </Grid>

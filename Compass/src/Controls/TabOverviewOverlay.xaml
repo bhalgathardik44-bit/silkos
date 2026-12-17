@@ -7,210 +7,158 @@
     xmlns:vm="using:Compass.ViewModels"
     xmlns:converters="using:Compass.Converters"
     mc:Ignorable="d"
-    d:DesignWidth="1000"
-    d:DesignHeight="700">
+    d:DesignWidth="1200"
+    d:DesignHeight="800">
 
     <UserControl.Resources>
         <converters:BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+        <converters:ByteArrayToImageSourceConverter x:Key="ByteArrayToImageSourceConverter" />
     </UserControl.Resources>
 
-    <Grid x:Name="RootGrid"
-        Background="{ThemeResource BackgroundBrush}"
-        Opacity="0">
-        <Grid.RenderTransform>
-            <TranslateTransform x:Name="RootTranslate" Y="40" />
-        </Grid.RenderTransform>
-
+    <Grid x:Name="RootGrid" Background="{ThemeResource OverlayBackgroundBrush}" Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" /> <!-- Header -->
-            <RowDefinition Height="*" />    <!-- Tab Grid -->
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <Border Grid.Row="0"
-            Background="{ThemeResource SurfaceBrush}"
-            BorderBrush="{ThemeResource OutlineBrush}"
-            BorderThickness="0,0,0,1"
-            Padding="16,12">
+        <Border Grid.Row="0" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="0,0,0,1" Padding="24,16">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
-                <!-- Search -->
-                <TextBox x:Name="SearchBox"
-                    Grid.Column="0"
-                    Width="300"
-                    PlaceholderText="Search tabs..."
-                    Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                    Style="{StaticResource SmartSearchTextBoxStyle}"
-                    MinHeight="40"
-                    Padding="12,0"
-                    CornerRadius="8"
-                    KeyDown="OnSearchKeyDown" />
+                <TextBlock Text="Tab Overview" Style="{StaticResource DisplaySmallTextStyle}" FontWeight="Light" VerticalAlignment="Center" />
+                
+                <AutoSuggestBox x:Name="SearchBox" Grid.Column="1" PlaceholderText="Search tabs..." Style="{StaticResource SafariAutoSuggestBoxStyle}" VerticalAlignment="Center" MaxWidth="400"
+                    TextChanged="OnSearchTextChanged" QuerySubmitted="OnSearchQuerySubmitted" />
 
-                <!-- Tab Count -->
-                <TextBlock x:Name="TabCountText"
-                    Grid.Column="1"
-                    Style="{StaticResource BodyMediumTextStyle}"
-                    VerticalAlignment="Center"
-                    HorizontalAlignment="Center"
-                    Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-
-                <!-- Actions -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                    <Button Content="New Tab Group"
-                        Style="{StaticResource SecondaryButtonStyle}"
-                        Padding="16,8"
-                        Click="OnNewTabGroupClick" />
-                    <Button Content="Close"
-                        Style="{StaticResource PrimaryButtonStyle}"
-                        Padding="16,8"
-                        Click="OnCloseClick" />
+                    <Button Style="{StaticResource PrimaryButtonStyle}" Content="New Tab" Click="OnNewTabClick" Padding="16,8" />
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Content="New Group" Click="OnNewGroupClick" Padding="16,8" />
+                    <Button Style="{StaticResource ToolbarButtonStyle}" Command="{Binding CloseCommand}" ToolTipService.ToolTip="Close (Esc)" Width="40" Height="40" Padding="0">
+                        <FontIcon Glyph="\uE711" FontSize="16" />
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
 
         <!-- Tab Grid -->
-        <ScrollViewer Grid.Row="1"
-            VerticalScrollBarVisibility="Auto"
-            HorizontalScrollBarVisibility="Disabled"
-            Padding="16">
-            <ItemsControl ItemsSource="{Binding TabGroups, Mode=OneWay}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Spacing="24" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24">
+            <ItemsControl x:Name="GroupsList" ItemsSource="{Binding Groups, Mode=OneWay}">
                 <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:TabOverviewViewModel+TabGroupOverview">
-                        <StackPanel Spacing="12">
-                            <!-- Group Header -->
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,0,0,8">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Ellipse Width="12" Height="12">
-                                        <Ellipse.Fill>
-                                            <SolidColorBrush Color="{x:Bind Group.Color, Mode=OneWay}" />
-                                        </Ellipse.Fill>
-                                    </Ellipse>
-                                    <TextBlock Text="{x:Bind Group.Name}" Style="{StaticResource TitleMediumTextStyle}" FontWeight="Medium" VerticalAlignment="Center" />
-                                    <TextBlock Text="{x:Bind Tabs.Count, Converter={StaticResource TabCountConverter}, Mode=OneWay}" Style="{StaticResource LabelSmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                                    <Button Content="New Tab" Style="{StaticResource SecondaryButtonStyle}" Padding="12,6" Click="OnNewTabInGroupClick" Tag="{x:Bind}" />
-                                    <Button Style="{StaticResource ToolbarButtonStyle}" Padding="8" ToolTipService.ToolTip="Close Group" Click="OnCloseGroupClick" Tag="{x:Bind}">
-                                        <FontIcon Glyph="\uE711" FontSize="14" />
-                                    </Button>
-                                </StackPanel>
-                            </Grid>
+                    <DataTemplate x:DataType="vm:TabOverviewGroup">
+                        <Border Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="12" Margin="0,0,0,16" Visibility="{Binding Tabs.Count, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
+                            <StackPanel>
+                                <!-- Group Header -->
+                                <Border Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="12,12,0,0" Padding="16,12">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                                        <Ellipse x:Name="GroupColorIndicator" Width="12" Height="12" Fill="{Binding Color, Mode=OneWay}" VerticalAlignment="Center" Visibility="{Binding Group, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding DisplayName, Mode=OneWay}" Style="{StaticResource TitleSmallTextStyle}" FontWeight="Medium" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="{Binding TabCount, Mode=OneWay, StringFormat='{}{0} tabs'}" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
+                                            <Button Style="{StaticResource ToolbarButtonStyle}" Width="32" Height="32" Padding="0" Tag="{x:Bind}" Click="OnToggleCollapseClick" ToolTipService.ToolTip="{Binding IsCollapsed, Converter={StaticResource CollapseTooltipConverter}, Mode=OneWay}">
+                                                <FontIcon Glyph="{Binding IsCollapsed, Converter={StaticResource CollapseIconConverter}, Mode=OneWay}" FontSize="12" />
+                                            </Button>
+                                            <Button Style="{StaticResource ToolbarButtonStyle}" Width="32" Height="32" Padding="0" Tag="{x:Bind}" Click="OnNewTabInGroupClick" ToolTipService.ToolTip="New Tab in Group" Visibility="{Binding Group, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
+                                                <FontIcon Glyph="\uE710" FontSize="14" />
+                                            </Button>
+                                            <Button Style="{StaticResource ToolbarButtonStyle}" Width="32" Height="32" Padding="0" Tag="{x:Bind}" Click="OnCloseGroupClick" ToolTipService.ToolTip="Close Group" Visibility="{Binding Group, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
+                                                <FontIcon Glyph="\uE711" FontSize="14" />
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
 
-                            <!-- Tab Thumbnails -->
-                            <ItemsControl ItemsSource="{x:Bind Tabs, Mode=OneWay}"
-                                Visibility="{x:Bind IsExpanded, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <WrapPanel Orientation="Horizontal" ItemWidth="240" ItemHeight="160" HorizontalSpacing="12" VerticalSpacing="12" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:TabOverviewViewModel+TabThumbnail">
-                                        <Border x:Name="TabThumbnailBorder"
-                                            Width="240"
-                                            Height="160"
-                                            Background="{ThemeResource SurfaceBrush}"
-                                            BorderBrush="{ThemeResource OutlineBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="8"
-                                            Effect="{StaticResource Elevation1Shadow}"
-                                            RenderTransformOrigin="0.5,0.5"
-                                            PointerEntered="OnThumbnailPointerEntered"
-                                            PointerExited="OnThumbnailPointerExited"
-                                            PointerPressed="OnThumbnailPointerPressed"
-                                            PointerReleased="OnThumbnailPointerReleased"
-                                            Tapped="OnThumbnailTapped"
-                                            RightTapped="OnThumbnailRightTapped"
-                                            Tag="{x:Bind}">
-                                            <Border.RenderTransform>
-                                                <CompositeTransform x:Name="ThumbnailTransform" />
-                                            </Border.RenderTransform>
+                                <!-- Tabs Grid -->
+                                <Grid x:Name="TabsGrid" Visibility="{Binding IsCollapsed, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}">
+                                    <ItemsControl ItemsSource="{Binding Tabs, Mode=OneWay}" Margin="12">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="6" ItemWidth="220" ItemHeight="160" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:TabOverviewItem">
+                                                <Border Background="{ThemeResource SurfaceVariantBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Margin="4" Padding="12" RenderTransformOrigin="0.5,0.5">
+                                                    <Border.RenderTransform>
+                                                        <CompositeTransform x:Name="CardTransform" />
+                                                    </Border.RenderTransform>
+                                                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+                                                        <!-- Thumbnail/Favicon -->
+                                                        <Border Grid.Row="0" Height="100" Background="{ThemeResource SurfaceBrush}" CornerRadius="6" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1">
+                                                            <Grid>
+                                                                <Image Source="{x:Bind FaviconData, Converter={StaticResource ByteArrayToImageSourceConverter}, Mode=OneWay}" Width="48" Height="48" Stretch="Uniform" Visibility="{x:Bind FaviconData, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                                                                <FontIcon Glyph="\uE739" FontSize="32" Foreground="{ThemeResource OnSurfaceVariantBrush}" Visibility="{x:Bind FaviconData, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}" />
+                                                            </Grid>
+                                                        </Border>
 
-                                            <Grid RowDefinitions="*,Auto">
-                                                <!-- Thumbnail Image -->
-                                                <Border Grid.Row="0" CornerRadius="8,8,0,0" ClipToBounds="True">
-                                                    <Image x:Name="ThumbnailImage"
-                                                        Source="{x:Bind Thumbnail, Converter={StaticResource ByteArrayToImageSourceConverter}, Mode=OneWay}"
-                                                        Stretch="UniformToFill"
-                                                        Visibility="{x:Bind Thumbnail, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
-                                                    <Grid Grid.Row="0" Visibility="{x:Bind Thumbnail, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}"
-                                                        Background="{ThemeResource SurfaceVariantBrush}">
-                                                        <FontIcon Glyph="\uE739" FontSize="32" Foreground="{ThemeResource OnSurfaceVariantBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                    </Grid>
-                                                </Border>
+                                                        <!-- Title & Info -->
+                                                        <StackPanel Grid.Row="1" Spacing="4" MinHeight="0">
+                                                            <TextBlock Text="{x:Bind Title, Mode=OneWay}" Style="{StaticResource BodyMediumTextStyle}" TextTrimming="CharacterEllipsis" MaxLines="2" TextWrapping="Wrap" />
+                                                            <TextBlock Text="{x:Bind Url, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                                                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                                                                <FontIcon Glyph="\uE7D0" FontSize="10" Foreground="{ThemeResource PrimaryBrush}" Visibility="{x:Bind HasAudio, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                                                                <FontIcon Glyph="\uE7D2" FontSize="10" Foreground="{ThemeResource OnSurfaceVariantBrush}" Visibility="{x:Bind IsMuted, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                                                                <Border Width="8" Height="8" Background="{ThemeResource PrimaryBrush}" CornerRadius="4" Visibility="{x:Bind IsPinned, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
+                                                                    <FontIcon Glyph="\uE718" FontSize="6" Foreground="{ThemeResource OnPrimaryBrush}" />
+                                                                </Border>
+                                                            </StackPanel>
+                                                        </StackPanel>
 
-                                                <!-- Tab Info -->
-                                                <Border Grid.Row="1"
-                                                    Background="{ThemeResource SurfaceBrush}"
-                                                    CornerRadius="0,0,8,8"
-                                                    Padding="12,8"
-                                                    BorderBrush="{ThemeResource OutlineBrush}"
-                                                    BorderThickness="0,1,0,0">
-                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                                                        <FontIcon x:Name="FaviconIcon"
-                                                            Glyph="\uE739"
-                                                            FontSize="14"
-                                                            Foreground="{ThemeResource OnSurfaceVariantBrush}"
-                                                            VerticalAlignment="Center"
-                                                            Visibility="{x:Bind Tab.FaviconData, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}" />
-                                                        <Image x:Name="FaviconImage"
-                                                            Width="16"
-                                                            Height="16"
-                                                            Source="{x:Bind Tab.FaviconData, Converter={StaticResource ByteArrayToImageSourceConverter}, Mode=OneWay}"
-                                                            VerticalAlignment="Center"
-                                                            Visibility="{x:Bind Tab.FaviconData, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
-
-                                                        <TextBlock Grid.Column="1"
-                                                            Text="{x:Bind Tab.Title}"
-                                                            Style="{StaticResource BodySmallTextStyle}"
-                                                            TextTrimming="CharacterEllipsis"
-                                                            VerticalAlignment="Center"
-                                                            MaxLines="1" />
-
-                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                                            <FontIcon x:Name="AudioIcon"
-                                                                Glyph="\uE7D0"
-                                                                FontSize="10"
-                                                                Foreground="{ThemeResource PrimaryBrush}"
-                                                                Visibility="{x:Bind Tab.HasAudio, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
-                                                            <FontIcon x:Name="PinnedIcon"
-                                                                Glyph="\uE718"
-                                                                FontSize="10"
-                                                                Foreground="{ThemeResource OnSurfaceVariantBrush}"
-                                                                Visibility="{x:Bind Tab.IsPinned, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
-                                                            <Button x:Name="CloseThumbnailButton"
-                                                                Style="{StaticResource ToolbarButtonStyle}"
-                                                                Padding="4"
-                                                                MinWidth="24"
-                                                                MinHeight="24"
-                                                                Visibility="Collapsed"
-                                                                Click="OnCloseThumbnailClick"
-                                                                Tag="{x:Bind}">
-                                                                <FontIcon Glyph="\uE711" FontSize="10" />
+                                                        <!-- Actions -->
+                                                        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="4">
+                                                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Open" Tag="{x:Bind}" Click="OnActivateTabClick" Padding="12,4" HorizontalAlignment="Stretch" />
+                                                            <Button Style="{StaticResource ToolbarButtonStyle}" Width="32" Height="32" Padding="0" Tag="{x:Bind}" Click="OnPinTabClick" ToolTipService.ToolTip="{x:Bind IsPinned, Converter={StaticResource PinTooltipConverter}, Mode=OneWay}">
+                                                                <FontIcon Glyph="{x:Bind IsPinned, Converter={StaticResource PinIconConverter}, Mode=OneWay}" FontSize="12" />
+                                                            </Button>
+                                                            <Button Style="{StaticResource ToolbarButtonStyle}" Width="32" Height="32" Padding="0" Tag="{x:Bind}" Click="OnCloseTabClick" ToolTipService.ToolTip="Close Tab">
+                                                                <FontIcon Glyph="\uE711" FontSize="12" />
                                                             </Button>
                                                         </StackPanel>
                                                     </Grid>
                                                 </Border>
-
-                                                <!-- Drag Visual -->
-                                                <Border x:Name="DragOverlay"
-                                                    Background="{ThemeResource PrimaryBrush}"
-                                                    Opacity="0.1"
-                                                    CornerRadius="8"
-                                                    Visibility="Collapsed" />
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
+
+        <!-- Footer: Recently Closed -->
+        <Border Grid.Row="2" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="0,1,0,0" Padding="24,16" Visibility="{Binding TabManager.RecentlyClosedTabs.Count, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
+            <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <TextBlock Text="Recently Closed" Style="{StaticResource TitleSmallTextStyle}" FontWeight="Medium" VerticalAlignment="Center" />
+                    <Button Style="{StaticResource ToolbarButtonStyle}" Grid.Column="2" Width="32" Height="32" Padding="0" Tag="{x:Bind}" Click="OnClearRecentlyClosedClick" ToolTipService.ToolTip="Clear">
+                        <FontIcon Glyph="\uE74D" FontSize="14" />
+                    </Button>
+                </Grid>
+                <ItemsControl x:Name="RecentlyClosedList" ItemsSource="{Binding TabManager.RecentlyClosedTabs, Mode=OneWay}" MaxHeight="120">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="8" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Tag="{Binding}" Click="OnReopenClosedTabClick" Padding="12,8" MinWidth="160" MaxWidth="280">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                    <Grid Width="20" Height="20" VerticalAlignment="Center" Grid.Column="0">
+                                        <FontIcon Glyph="\uE739" FontSize="14" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                                    </Grid>
+                                    <StackPanel Grid.Column="1" Spacing="2" MinWidth="0">
+                                        <TextBlock Text="{Binding Tab.Title}" Style="{StaticResource BodySmallTextStyle}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Tab.Url}" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="{Binding ClosedAt, Converter={StaticResource RelativeTimeConverter}}" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

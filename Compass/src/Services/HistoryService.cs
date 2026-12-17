@@ -14,10 +14,12 @@ public sealed class HistoryService : IHistoryService
     public HistoryService(ILogger<HistoryService> logger)
     {
         _logger = logger;
+        
         var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var compassDir = Path.Combine(appData, "Compass");
         Directory.CreateDirectory(compassDir);
         _dbPath = Path.Combine(compassDir, "compass.db");
+
         InitializeDatabaseAsync().GetAwaiter().GetResult();
     }
 
@@ -38,26 +40,12 @@ public sealed class HistoryService : IHistoryService
                     Title TEXT NOT NULL,
                     VisitTime TEXT NOT NULL,
                     VisitCount INTEGER NOT NULL DEFAULT 1,
-                    TypedCount INTEGER,
-                    FaviconUrl TEXT,
-                    FaviconData BLOB,
+                    TypedCount INTEGER NOT NULL DEFAULT 0,
                     FOREIGN KEY(ProfileId) REFERENCES Profiles(Id)
                 );
                 
                 CREATE INDEX IF NOT EXISTS IX_History_ProfileId_VisitTime ON History(ProfileId, VisitTime DESC);
-                CREATE INDEX IF NOT EXISTS IX_History_Url ON History(Url);
-                
-                CREATE VIRTUAL TABLE IF NOT EXISTS History_FTS USING fts5(
-                    Url, Title, ProfileId UNINDEXED, content=History, content_rowid=Id
-                );
-                
-                CREATE TRIGGER IF NOT EXISTS History_ai AFTER INSERT ON History BEGIN
-                    INSERT INTO History_FTS(rowid, Url, Title, ProfileId) VALUES (new.Id, new.Url, new.Title, new.ProfileId);
-                END;
-                
-                CREATE TRIGGER IF NOT EXISTS History_ad AFTER DELETE ON History BEGIN
-                    INSERT INTO History_FTS(History_FTS, rowid, Url, Title, ProfileId) VALUES ('delete', old.Id, old.Url, old.Title, old.ProfileId);
-                END;";
+                CREATE INDEX IF NOT EXISTS IX_History_Url ON History(Url);";
             await cmd.ExecuteNonQueryAsync();
         }
         finally
@@ -65,6 +53,8 @@ public sealed class HistoryService : IHistoryService
             _dbLock.Release();
         }
     }
+
+    private long GetActiveProfileId() => 1; // TODO: Inject IProfileManager
 
     public async Task<IReadOnlyList<HistoryEntry>> GetHistoryAsync(DateTime? from = null, DateTime? to = null, int limit = 1000)
     {
@@ -75,26 +65,30 @@ public sealed class HistoryService : IHistoryService
             await connection.OpenAsync();
 
             var profileId = GetActiveProfileId();
+            var cmd = connection.CreateCommand();
+            
             var sql = "SELECT * FROM History WHERE ProfileId = @profileId";
-            var parameters = new List<SqliteParameter> { new("@profileId", profileId) };
+            var parameters = new List<(string, object)> { ("@profileId", profileId) };
 
             if (from.HasValue)
             {
                 sql += " AND VisitTime >= @from";
-                parameters.Add(new("@from", from.Value.ToString("O")));
+                parameters.Add(("@from", from.Value.ToString("O")));
             }
             if (to.HasValue)
             {
                 sql += " AND VisitTime <= @to";
-                parameters.Add(new("@to", to.Value.ToString("O")));
+                parameters.Add(("@to", to.Value.ToString("O")));
             }
 
             sql += " ORDER BY VisitTime DESC LIMIT @limit";
-            parameters.Add(new("@limit", limit));
+            parameters.Add(("@limit", limit));
 
-            var cmd = connection.CreateCommand();
             cmd.CommandText = sql;
-            cmd.Parameters.AddRange(parameters.ToArray());
+            foreach (var (name, value) in parameters)
+            {
+                cmd.Parameters.AddWithValue(name, value);
+            }
 
             var results = new List<HistoryEntry>();
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -108,9 +102,7 @@ public sealed class HistoryService : IHistoryService
                     Title = reader.GetString(3),
                     VisitTime = DateTime.Parse(reader.GetString(4)),
                     VisitCount = reader.GetInt32(5),
-                    TypedCount = reader.IsDBNull(6) ? null : reader.GetInt64(6),
-                    FaviconUrl = reader.IsDBNull(7) ? null : reader.GetString(7),
-                    FaviconData = reader.IsDBNull(8) ? null : (byte[])reader.GetValue(8)
+                    TypedCount = reader.GetInt32(6)
                 });
             }
             return results;
@@ -132,13 +124,13 @@ public sealed class HistoryService : IHistoryService
             var profileId = GetActiveProfileId();
             var cmd = connection.CreateCommand();
             cmd.CommandText = @"
-                SELECT h.* FROM History h
-                JOIN History_FTS fts ON h.Id = fts.rowid
-                WHERE h.ProfileId = @profileId AND History_FTS MATCH @query
-                ORDER BY h.VisitTime DESC
+                SELECT * FROM History 
+                WHERE ProfileId = @profileId 
+                AND (Title LIKE @query OR Url LIKE @query)
+                ORDER BY VisitTime DESC 
                 LIMIT @limit";
             cmd.Parameters.AddWithValue("@profileId", profileId);
-            cmd.Parameters.AddWithValue("@query", query);
+            cmd.Parameters.AddWithValue("@query", $"%{query}%");
             cmd.Parameters.AddWithValue("@limit", limit);
 
             var results = new List<HistoryEntry>();
@@ -153,9 +145,7 @@ public sealed class HistoryService : IHistoryService
                     Title = reader.GetString(3),
                     VisitTime = DateTime.Parse(reader.GetString(4)),
                     VisitCount = reader.GetInt32(5),
-                    TypedCount = reader.IsDBNull(6) ? null : reader.GetInt64(6),
-                    FaviconUrl = reader.IsDBNull(7) ? null : reader.GetString(7),
-                    FaviconData = reader.IsDBNull(8) ? null : (byte[])reader.GetValue(8)
+                    TypedCount = reader.GetInt32(6)
                 });
             }
             return results;
@@ -168,52 +158,49 @@ public sealed class HistoryService : IHistoryService
 
     public async Task AddVisitAsync(string url, string title, DateTime visitTime, long profileId)
     {
+        if (url.StartsWith("compass:") || url.StartsWith("chrome:") || url.StartsWith("edge:") || url.StartsWith("about:"))
+            return;
+
         await _dbLock.WaitAsync();
         try
         {
             await using var connection = new SqliteConnection($"Data Source={_dbPath}");
             await connection.OpenAsync();
 
-            // Check if URL already exists for this profile
+            // Check if URL already exists for today
             var checkCmd = connection.CreateCommand();
-            checkCmd.CommandText = "SELECT Id, VisitCount FROM History WHERE ProfileId = @profileId AND Url = @url";
+            checkCmd.CommandText = "SELECT Id, VisitCount FROM History WHERE ProfileId = @profileId AND Url = @url AND date(VisitTime) = date(@visitTime)";
             checkCmd.Parameters.AddWithValue("@profileId", profileId);
             checkCmd.Parameters.AddWithValue("@url", url);
+            checkCmd.Parameters.AddWithValue("@visitTime", visitTime.ToString("O"));
 
-            long? existingId = null;
-            int visitCount = 1;
-            await using (var reader = await checkCmd.ExecuteReaderAsync())
+            await using var reader = await checkCmd.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
             {
-                if (await reader.ReadAsync())
-                {
-                    existingId = reader.GetInt64(0);
-                    visitCount = reader.GetInt32(1) + 1;
-                }
-            }
+                var id = reader.GetInt64(0);
+                var count = reader.GetInt32(1);
+                await reader.CloseAsync();
 
-            if (existingId.HasValue)
-            {
-                // Update existing entry
                 var updateCmd = connection.CreateCommand();
-                updateCmd.CommandText = "UPDATE History SET VisitTime = @visitTime, VisitCount = @visitCount, Title = @title WHERE Id = @id";
+                updateCmd.CommandText = "UPDATE History SET VisitCount = @count, VisitTime = @visitTime WHERE Id = @id";
+                updateCmd.Parameters.AddWithValue("@id", id);
+                updateCmd.Parameters.AddWithValue("@count", count + 1);
                 updateCmd.Parameters.AddWithValue("@visitTime", visitTime.ToString("O"));
-                updateCmd.Parameters.AddWithValue("@visitCount", visitCount);
-                updateCmd.Parameters.AddWithValue("@title", title);
-                updateCmd.Parameters.AddWithValue("@id", existingId.Value);
                 await updateCmd.ExecuteNonQueryAsync();
             }
             else
             {
-                // Insert new entry
-                var insertCmd = connection.CreateCommand();
-                insertCmd.CommandText = @"
-                    INSERT INTO History (ProfileId, Url, Title, VisitTime, VisitCount)
-                    VALUES (@profileId, @url, @title, @visitTime, 1)";
-                insertCmd.Parameters.AddWithValue("@profileId", profileId);
-                insertCmd.Parameters.AddWithValue("@url", url);
-                insertCmd.Parameters.AddWithValue("@title", title);
-                insertCmd.Parameters.AddWithValue("@visitTime", visitTime.ToString("O"));
-                await insertCmd.ExecuteNonQueryAsync();
+                await reader.CloseAsync();
+
+                var cmd = connection.CreateCommand();
+                cmd.CommandText = @"
+                    INSERT INTO History (ProfileId, Url, Title, VisitTime, VisitCount, TypedCount)
+                    VALUES (@profileId, @url, @title, @visitTime, 1, 0)";
+                cmd.Parameters.AddWithValue("@profileId", profileId);
+                cmd.Parameters.AddWithValue("@url", url);
+                cmd.Parameters.AddWithValue("@title", string.IsNullOrWhiteSpace(title) ? url : title);
+                cmd.Parameters.AddWithValue("@visitTime", visitTime.ToString("O"));
+                await cmd.ExecuteNonQueryAsync();
             }
         }
         finally
@@ -231,23 +218,23 @@ public sealed class HistoryService : IHistoryService
             await connection.OpenAsync();
 
             var profileId = GetActiveProfileId();
+            var cmd = connection.CreateCommand();
+            
             var sql = "DELETE FROM History WHERE ProfileId = @profileId";
-            var parameters = new List<SqliteParameter> { new("@profileId", profileId) };
+            cmd.Parameters.AddWithValue("@profileId", profileId);
 
             if (from.HasValue)
             {
                 sql += " AND VisitTime >= @from";
-                parameters.Add(new("@from", from.Value.ToString("O")));
+                cmd.Parameters.AddWithValue("@from", from.Value.ToString("O"));
             }
             if (to.HasValue)
             {
                 sql += " AND VisitTime <= @to";
-                parameters.Add(new("@to", to.Value.ToString("O")));
+                cmd.Parameters.AddWithValue("@to", to.Value.ToString("O"));
             }
 
-            var cmd = connection.CreateCommand();
             cmd.CommandText = sql;
-            cmd.Parameters.AddRange(parameters.ToArray());
             await cmd.ExecuteNonQueryAsync();
         }
         finally
@@ -309,6 +296,7 @@ public sealed class HistoryService : IHistoryService
             var cmd = connection.CreateCommand();
             cmd.CommandText = "SELECT COUNT(*) FROM History WHERE ProfileId = @profileId";
             cmd.Parameters.AddWithValue("@profileId", profileId);
+
             var result = await cmd.ExecuteScalarAsync();
             return Convert.ToInt32(result);
         }
@@ -316,12 +304,5 @@ public sealed class HistoryService : IHistoryService
         {
             _dbLock.Release();
         }
-    }
-
-    private long GetActiveProfileId()
-    {
-        // This would come from ProfileManager - for now return 1 as default
-        // In real implementation, inject IProfileManager
-        return 1;
     }
 }

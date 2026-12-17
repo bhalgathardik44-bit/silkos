@@ -1,0 +1,214 @@
+<UserControl
+    x:Class="Compass.Controls.TabStrip"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="using:Compass.ViewModels"
+    xmlns:converters="using:Compass.Converters"
+    mc:Ignorable="d"
+    d:DesignWidth="800"
+    d:DesignHeight="40">
+
+    <UserControl.Resources>
+        <converters:BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+        <converters:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVisConverter" />
+        <converters:ByteArrayToImageSourceConverter x:Key="ByteArrayToImageSourceConverter" />
+    </UserControl.Resources>
+
+    <Grid x:Name="RootGrid" Background="Transparent">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" /> <!-- Pinned tabs -->
+            <ColumnDefinition Width="*" />    <!-- Regular tabs -->
+            <ColumnDefinition Width="Auto" /> <!-- New tab button -->
+            <ColumnDefinition Width="Auto" /> <!-- Tab overview -->
+        </Grid.ColumnDefinitions>
+
+        <!-- Pinned Tabs Section -->
+        <ItemsControl x:Name="PinnedTabsPanel"
+            Grid.Column="0"
+            ItemsSource="{Binding PinnedTabs, Mode=OneWay}"
+            Visibility="{Binding PinnedTabs.Count, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="0" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TabStripViewModel+TabViewModel">
+                    <Border x:Name="TabBorder"
+                        Width="36"
+                        Height="36"
+                        Background="{ThemeResource TabPinnedBrush}"
+                        BorderBrush="{ThemeResource OutlineBrush}"
+                        BorderThickness="0,0,1,0"
+                        CornerRadius="6,6,0,0"
+                        Margin="4,0,0,0"
+                        ToolTipService.ToolTip="{x:Bind Tab.Title}"
+                        Tapped="OnTabTapped"
+                        RightTapped="OnTabRightTapped"
+                        Tag="{x:Bind}"
+                        RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform>
+                            <CompositeTransform x:Name="TabTransform" />
+                        </Border.RenderTransform>
+                        <Grid>
+                            <Image Source="{x:Bind Tab.FaviconData, Converter={StaticResource ByteArrayToImageSourceConverter}, Mode=OneWay}"
+                                Width="16" Height="16" Stretch="Uniform"
+                                Visibility="{x:Bind Tab.FaviconData, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                            <FontIcon Glyph="\uE739" FontSize="14" Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                                Visibility="{x:Bind Tab.FaviconData, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}" />
+                            <Border x:Name="AudioIndicator"
+                                Width="8" Height="8"
+                                Background="{ThemeResource PrimaryBrush}"
+                                CornerRadius="4"
+                                HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                Margin="0,0,2,2"
+                                Visibility="{x:Bind Tab.HasAudio, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
+                                <FontIcon Glyph="\uE7D0" FontSize="6" Foreground="{ThemeResource OnPrimaryBrush}" />
+                            </Border>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Regular Tabs Section -->
+        <ScrollViewer x:Name="TabsScrollViewer"
+            Grid.Column="1"
+            HorizontalScrollBarVisibility="Auto"
+            VerticalScrollBarVisibility="Disabled"
+            HorizontalScrollMode="Auto"
+            VerticalScrollMode="Disabled"
+            Padding="4,0,0,0">
+            <ItemsControl x:Name="TabsPanel"
+                ItemsSource="{Binding RegularTabs, Mode=OneWay}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="0" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TabStripViewModel+TabViewModel">
+                        <Border x:Name="TabBorder"
+                            MinWidth="160"
+                            MaxWidth="280"
+                            Height="36"
+                            Background="{x:Bind Tab.IsActive, Converter={StaticResource TabBackgroundConverter}, Mode=OneWay}"
+                            BorderBrush="{ThemeResource OutlineBrush}"
+                            BorderThickness="1,1,0,1"
+                            CornerRadius="8,8,0,0"
+                            Margin="0,0,-1,0"
+                            Padding="0,0,8,0"
+                            ToolTipService.ToolTip="{x:Bind Tab.Title}"
+                            Tapped="OnTabTapped"
+                            RightTapped="OnTabRightTapped"
+                            PointerEntered="OnTabPointerEntered"
+                            PointerExited="OnTabPointerExited"
+                            Tag="{x:Bind}"
+                            RenderTransformOrigin="0.5,0.5"
+                            AllowDrop="True"
+                            DragOver="OnTabDragOver"
+                            Drop="OnTabDrop"
+                            DragLeave="OnTabDragLeave">
+                            <Border.RenderTransform>
+                                <CompositeTransform x:Name="TabTransform" />
+                            </Border.RenderTransform>
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="10,0">
+                                <!-- Favicon -->
+                                <Grid x:Name="FaviconGrid" Grid.Column="0" Width="16" Height="16" VerticalAlignment="Center">
+                                    <Image Source="{x:Bind Tab.FaviconData, Converter={StaticResource ByteArrayToImageSourceConverter}, Mode=OneWay}"
+                                        Width="16" Height="16" Stretch="Uniform"
+                                        Visibility="{x:Bind Tab.FaviconData, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                                    <FontIcon Glyph="\uE739" FontSize="14" Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                                        Visibility="{x:Bind Tab.FaviconData, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}" />
+                                </Grid>
+
+                                <!-- Title -->
+                                <TextBlock x:Name="TitleText"
+                                    Grid.Column="1"
+                                    Text="{x:Bind Tab.Title}"
+                                    Style="{StaticResource BodySmallTextStyle}"
+                                    TextTrimming="CharacterEllipsis"
+                                    VerticalAlignment="Center"
+                                    Foreground="{x:Bind Tab.IsActive, Converter={StaticResource TabForegroundConverter}, Mode=OneWay}" />
+
+                                <!-- Loading/Progress -->
+                                <ProgressBar x:Name="TabProgress"
+                                    Grid.Column="1"
+                                    Value="{x:Bind Tab.LoadProgress, Mode=OneWay}"
+                                    Maximum="1"
+                                    Height="2"
+                                    VerticalAlignment="Bottom"
+                                    Foreground="{ThemeResource PrimaryBrush}"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Visibility="{x:Bind Tab.IsLoading, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}"
+                                    Style="{StaticResource SafariProgressBarStyle}" />
+
+                                <!-- Audio/Mute Indicators -->
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                    <FontIcon x:Name="AudioIcon"
+                                        Glyph="\uE7D0" FontSize="10"
+                                        Foreground="{ThemeResource PrimaryBrush}"
+                                        Visibility="{x:Bind Tab.HasAudio, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                                    <FontIcon x:Name="MutedIcon"
+                                        Glyph="\uE7D2" FontSize="10"
+                                        Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                                        Visibility="{x:Bind Tab.IsMuted, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                                </StackPanel>
+
+                                <!-- Close Button -->
+                                <Button x:Name="CloseButton"
+                                    Grid.Column="3"
+                                    Style="{StaticResource ToolbarButtonStyle}"
+                                    Padding="4"
+                                    MinWidth="24" MinHeight="24"
+                                    Visibility="Collapsed"
+                                    Click="OnCloseClick"
+                                    Tag="{x:Bind}">
+                                    <FontIcon Glyph="\uE711" FontSize="10" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <!-- New Tab Button -->
+        <Button x:Name="NewTabButton"
+            Grid.Column="2"
+            Style="{StaticResource ToolbarButtonStyle}"
+            Command="{Binding NewTabCommand}"
+            ToolTipService.ToolTip="New Tab (Ctrl+T)"
+            Width="36" Height="36"
+            Margin="4,0,0,0"
+            Padding="0">
+            <FontIcon Glyph="\uE710" FontSize="16" />
+        </Button>
+
+        <!-- Tab Overview Button -->
+        <Button x:Name="TabOverviewButton"
+            Grid.Column="3"
+            Style="{StaticResource ToolbarButtonStyle}"
+            Command="{Binding ShowTabOverviewCommand}"
+            ToolTipService.ToolTip="Tab Overview (Ctrl+Shift+\\)"
+            Width="36" Height="36"
+            Margin="0,0,4,0"
+            Padding="0">
+            <FontIcon Glyph="\uE8A4" FontSize="16" />
+        </Button>
+
+        <!-- Drop Indicator (for drag reorder) -->
+        <Border x:Name="DropIndicator"
+            Width="2" Height="36"
+            Background="{ThemeResource PrimaryBrush}"
+            Visibility="Collapsed"
+            RenderTransformOrigin="0.5,0.5">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="DropIndicatorTransform" />
+            </Border.RenderTransform>
+        </Border>
+    </Grid>
+</UserControl>

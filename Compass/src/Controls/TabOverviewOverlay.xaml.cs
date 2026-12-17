@@ -1,8 +1,8 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
 using Compass.ViewModels;
+using Compass.Models;
 using Compass.Converters;
 
 namespace Compass.Controls;
@@ -25,28 +25,39 @@ public sealed partial class TabOverviewOverlay : UserControl
         }
     }
 
-    private void OnSearchKeyDown(object sender, KeyRoutedEventArgs e)
+    private void OnSearchTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
     {
-        if (e.Key == Windows.System.VirtualKey.Escape)
+        // Filter tabs based on search query
+        // This would be implemented with a filtered view
+    }
+
+    private void OnSearchQuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
+    {
+        // Handle search submission
+    }
+
+    private void OnNewTabClick(object sender, RoutedEventArgs e)
+    {
+        ViewModel.TabManager.CreateTab("compass:start");
+        ViewModel.Close();
+    }
+
+    private void OnNewGroupClick(object sender, RoutedEventArgs e)
+    {
+        ViewModel.CreateNewGroupCommand.Execute(null);
+    }
+
+    private void OnToggleCollapseClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is TabOverviewGroup group)
         {
-            ViewModel.CloseCommand.Execute(null);
-            e.Handled = true;
+            ViewModel.ToggleGroupCollapseCommand.Execute(group);
         }
-    }
-
-    private void OnCloseClick(object sender, RoutedEventArgs e)
-    {
-        ViewModel.CloseCommand.Execute(null);
-    }
-
-    private void OnNewTabGroupClick(object sender, RoutedEventArgs e)
-    {
-        ViewModel.NewTabGroupCommand.Execute(null);
     }
 
     private void OnNewTabInGroupClick(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.Tag is TabOverviewViewModel.TabGroupOverview group)
+        if (sender is Button btn && btn.Tag is TabOverviewGroup group)
         {
             ViewModel.NewTabInGroupCommand.Execute(group);
         }
@@ -54,87 +65,87 @@ public sealed partial class TabOverviewOverlay : UserControl
 
     private void OnCloseGroupClick(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.Tag is TabOverviewViewModel.TabGroupOverview group)
+        if (sender is Button btn && btn.Tag is TabOverviewGroup group)
         {
-            ViewModel.CloseTabGroupCommand.Execute(group);
+            ViewModel.CloseGroupCommand.Execute(group);
         }
     }
 
-    private void OnThumbnailPointerEntered(object sender, PointerRoutedEventArgs e)
+    private void OnActivateTabClick(object sender, RoutedEventArgs e)
     {
-        if (sender is Border border)
+        if (sender is Button btn && btn.Tag is TabOverviewItem item)
         {
-            if (border.FindName("CloseThumbnailButton") is Button closeBtn)
-            {
-                closeBtn.Visibility = Visibility.Visible;
-            }
-            if (border.FindName("DragOverlay") is Border dragOverlay)
-            {
-                dragOverlay.Visibility = Visibility.Visible;
-            }
+            ViewModel.ActivateTabCommand.Execute(item);
         }
     }
 
-    private void OnThumbnailPointerExited(object sender, PointerRoutedEventArgs e)
+    private void OnPinTabClick(object sender, RoutedEventArgs e)
     {
-        if (sender is Border border)
+        if (sender is Button btn && btn.Tag is TabOverviewItem item)
         {
-            if (border.FindName("CloseThumbnailButton") is Button closeBtn)
-            {
-                closeBtn.Visibility = Visibility.Collapsed;
-            }
-            if (border.FindName("DragOverlay") is Border dragOverlay)
-            {
-                dragOverlay.Visibility = Visibility.Collapsed;
-            }
+            ViewModel.PinTabCommand.Execute(item);
         }
     }
 
-    private void OnThumbnailPointerPressed(object sender, PointerRoutedEventArgs e)
+    private void OnCloseTabClick(object sender, RoutedEventArgs e)
     {
-        // Handle drag start for tab reordering/tear-off
-    }
-
-    private void OnThumbnailPointerReleased(object sender, PointerRoutedEventArgs e)
-    {
-        // Handle drag end
-    }
-
-    private void OnThumbnailTapped(object sender, TappedRoutedEventArgs e)
-    {
-        if (sender is Border border && border.Tag is TabOverviewViewModel.TabThumbnail thumbnail)
+        if (sender is Button btn && btn.Tag is TabOverviewItem item)
         {
-            ViewModel.ActivateTabCommand.Execute(thumbnail);
+            ViewModel.CloseTabCommand.Execute(item);
         }
     }
 
-    private void OnThumbnailRightTapped(object sender, RightTappedRoutedEventArgs e)
+    private void OnReopenClosedTabClick(object sender, RoutedEventArgs e)
     {
-        // Show context menu for thumbnail
+        if (sender is Button btn && btn.Tag is ClosedTabInfo closedTab)
+        {
+            ViewModel.TabManager.ActivateTab(closedTab.Tab);
+            ViewModel.Close();
+        }
     }
 
-    private void OnCloseThumbnailClick(object sender, RoutedEventArgs e)
+    private void OnClearRecentlyClosedClick(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.Tag is TabOverviewViewModel.TabThumbnail thumbnail)
-        {
-            ViewModel.CloseTabCommand.Execute(thumbnail);
-        }
+        ViewModel.TabManager.ClearRecentlyClosedTabs();
     }
 }
 
-// Additional converters
+// Additional converters for TabOverview
 namespace Compass.Converters
 {
-    public class TabCountConverter : IValueConverter
+    public class CollapseTooltipConverter : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, string language)
         {
-            return value is int count ? $"{count} tab{(count != 1 ? "s" : "")}" : "0 tabs";
+            return value is true ? "Expand Group" : "Collapse Group";
         }
+        public object ConvertBack(object value, Type targetType, object parameter, string language) => throw new NotImplementedException();
+    }
 
-        public object ConvertBack(object value, Type targetType, object parameter, string language)
+    public class CollapseIconConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, string language)
         {
-            throw new NotImplementedException();
+            return value is true ? "\uE70E" : "\uE70D"; // Chevron down/up
         }
+        public object ConvertBack(object value, Type targetType, object parameter, string language) => throw new NotImplementedException();
+    }
+
+    public class PinTooltipConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, string language)
+        {
+            return value is true ? "Unpin Tab" : "Pin Tab";
+        }
+        public object ConvertBack(object value, Type targetType, object parameter, string language) => throw new NotImplementedException();
+    }
+
+    public class PinIconConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, string language)
+        {
+            return value is true ? "\uE719" : "\uE718"; // Pin/unpin
+        }
+        public object ConvertBack(object value, Type targetType, object parameter, string language) => throw new NotImplementedException();
     }
 }

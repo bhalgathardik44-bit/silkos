@@ -2,28 +2,26 @@
     x:Class="Compass.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:Compass"
-    xmlns:converters="using:Compass.Converters"
-    xmlns:controls="using:Compass.Controls"
-    RequestedTheme="Default">
+    xmlns:converters="using:Compass.Converters">
 
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
+                <!-- WinUI 3 Base Styles -->
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
-                <ResourceDictionary Source="Styles/ThemeResources.xaml" />
+                
+                <!-- Custom Styles -->
                 <ResourceDictionary Source="Styles/Colors.xaml" />
                 <ResourceDictionary Source="Styles/Brushes.xaml" />
                 <ResourceDictionary Source="Styles/Typography.xaml" />
                 <ResourceDictionary Source="Styles/Controls.xaml" />
                 <ResourceDictionary Source="Styles/Animations.xaml" />
+                <ResourceDictionary Source="Styles/ThemeResources.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
+            <!-- Converters -->
             <converters:BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
             <converters:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVisConverter" />
-            <converters:BooleanToGridLengthConverter x:Key="BoolToGridLengthConverter" />
-            <converters:ThemeToIconConverter x:Key="ThemeToIconConverter" />
-            <converters:UrlToDomainConverter x:Key="UrlToDomainConverter" />
             <converters:ByteArrayToImageSourceConverter x:Key="ByteArrayToImageSourceConverter" />
         </ResourceDictionary>
     </Application.Resources>

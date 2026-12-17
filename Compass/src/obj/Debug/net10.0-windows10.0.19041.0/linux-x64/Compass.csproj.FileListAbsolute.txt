@@ -1,0 +1,1 @@
+/workspace/app/Compass/src/obj/Debug/net10.0-windows10.0.19041.0/linux-x64/Compass.csproj.AssemblyReference.cache

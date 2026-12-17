@@ -8,387 +8,237 @@
     xmlns:converters="using:Compass.Converters"
     mc:Ignorable="d"
     d:DesignWidth="280"
-    d:DesignHeight="600">
+    d:DesignHeight="800">
 
     <UserControl.Resources>
         <converters:BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
-        <converters:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVisConverter" />
+        <converters:ByteArrayToImageSourceConverter x:Key="ByteArrayToImageSourceConverter" />
     </UserControl.Resources>
 
-    <Grid x:Name="RootGrid"
-        Background="{ThemeResource SidebarBackgroundBrush}"
-        BorderBrush="{ThemeResource SidebarBorderBrush}"
-        BorderThickness="0,0,1,0">
+    <Grid x:Name="RootGrid" Background="{ThemeResource SurfaceBrush}">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" /> <!-- Section Tabs -->
-            <RowDefinition Height="Auto" /> <!-- Search Box -->
-            <RowDefinition Height="*" />    <!-- Content -->
-            <RowDefinition Height="Auto" /> <!-- Footer -->
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Section Tabs -->
-        <Border Grid.Row="0"
-            Background="{ThemeResource SurfaceVariantBrush}"
-            BorderBrush="{ThemeResource OutlineBrush}"
-            BorderThickness="0,0,0,1"
-            Padding="8,8,8,0">
-            <StackPanel Orientation="Horizontal" Spacing="4">
-                <RadioButton x:Name="TabGroupsTab"
-                    GroupName="SidebarSections"
-                    Content="Tab Groups"
-                    IsChecked="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=TabGroups, Mode=TwoWay}"
-                    Style="{StaticResource SidebarTabRadioButtonStyle}"
-                    ToolTipService.ToolTip="Tab Groups (Ctrl+Shift+1)" />
-                <RadioButton x:Name="BookmarksTab"
-                    GroupName="SidebarSections"
-                    Content="Bookmarks"
-                    IsChecked="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=Bookmarks, Mode=TwoWay}"
-                    Style="{StaticResource SidebarTabRadioButtonStyle}"
-                    ToolTipService.ToolTip="Bookmarks (Ctrl+Shift+2)" />
-                <RadioButton x:Name="ReadingListTab"
-                    GroupName="SidebarSections"
-                    Content="Reading List"
-                    IsChecked="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=ReadingList, Mode=TwoWay}"
-                    Style="{StaticResource SidebarTabRadioButtonStyle}"
-                    ToolTipService.ToolTip="Reading List (Ctrl+Shift+3)" />
-                <RadioButton x:Name="HistoryTab"
-                    GroupName="SidebarSections"
-                    Content="History"
-                    IsChecked="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=History, Mode=TwoWay}"
-                    Style="{StaticResource SidebarTabRadioButtonStyle}"
-                    ToolTipService.ToolTip="History (Ctrl+Shift+4)" />
-            </StackPanel>
-        </Border>
-
-        <!-- Search Box -->
-        <Border Grid.Row="1"
-            Padding="8"
-            Background="{ThemeResource SurfaceVariantBrush}"
-            BorderBrush="{ThemeResource OutlineBrush}"
-            BorderThickness="0,0,0,1"
-            Visibility="{Binding IsSearching, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
-            <TextBox x:Name="SearchBox"
-                PlaceholderText="Search..."
-                Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                Style="{StaticResource SmartSearchTextBoxStyle}"
-                MinHeight="36"
-                Padding="12,0"
-                CornerRadius="8"
-                KeyDown="OnSearchKeyDown">
-                <TextBox.HeaderTemplate>
-                    <DataTemplate>
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <FontIcon Glyph="\uE721" FontSize="14" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            <TextBlock Text="Search" Style="{StaticResource LabelSmallTextStyle}" />
-                        </StackPanel>
-                    </DataTemplate>
-                </TextBox.HeaderTemplate>
-            </TextBox>
+        <!-- Header -->
+        <Border Grid.Row="0" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="0,0,0,1" Padding="16,16,16,12">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <TextBlock Text="Sidebar" Style="{StaticResource TitleSmallTextStyle}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Button x:Name="ResizeHandle" Grid.Column="2" Style="{StaticResource ToolbarButtonStyle}" Width="28" Height="28" Padding="0" ToolTipService.ToolTip="Resize Sidebar">
+                    <FontIcon Glyph="\uE784" FontSize="14" />
+                </Button>
+            </Grid>
         </Border>
 
         <!-- Content -->
-        <Grid Grid.Row="2">
-            <!-- Tab Groups View -->
-            <ScrollViewer x:Name="TabGroupsView"
-                Visibility="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=TabGroups, Mode=OneWay}"
-                VerticalScrollBarVisibility="Auto"
-                HorizontalScrollBarVisibility="Disabled"
-                Padding="8,8,0,8">
-                <ItemsControl ItemsSource="{Binding TabGroups, Mode=OneWay}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:SidebarViewModel+TabGroupItem">
-                            <StackPanel Margin="0,0,0,12">
-                                <!-- Group Header -->
-                                <Grid ColumnDefinitions="*,Auto" Margin="8,8,8,4">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <Ellipse Width="10" Height="10">
-                                            <Ellipse.Fill>
-                                                <SolidColorBrush Color="{x:Bind Group.Color, Mode=OneWay}" />
-                                            </Ellipse.Fill>
-                                        </Ellipse>
-                                        <TextBlock Text="{x:Bind Group.Name}" Style="{StaticResource BodyMediumTextStyle}" FontWeight="Medium" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                    <Button Style="{StaticResource ToolbarButtonStyle}"
-                                        Padding="4"
-                                        ToolTipService.ToolTip="More options"
-                                        Click="OnTabGroupMoreClick"
-                                        Tag="{x:Bind}">
-                                        <FontIcon Glyph="\uE712" FontSize="12" />
-                                    </Button>
-                                </Grid>
-
-                                <!-- Tabs List -->
-                                <ItemsControl ItemsSource="{x:Bind Tabs, Mode=OneWay}"
-                                    Visibility="{x:Bind IsExpanded, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:SidebarViewModel+TabItem">
-                                            <Grid x:Name="TabItemGrid"
-                                                ColumnDefinitions="Auto,*,Auto"
-                                                ColumnSpacing="8"
-                                                Margin="16,2,8,2"
-                                                Background="Transparent"
-                                                PointerEntered="OnTabPointerEntered"
-                                                PointerExited="OnTabPointerExited"
-                                                RightTapped="OnTabRightTapped">
-                                                <Grid.RenderTransform>
-                                                    <TranslateTransform x:Name="TabItemTranslate" />
-                                                </Grid.RenderTransform>
-
-                                                <FontIcon x:Name="FaviconIcon"
-                                                    Grid.Column="0"
-                                                    Glyph="\uE739"
-                                                    FontSize="14"
-                                                    Foreground="{ThemeResource OnSurfaceVariantBrush}"
-                                                    VerticalAlignment="Center"
-                                                    Visibility="{x:Bind Tab.FaviconData, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}" />
-                                                <Image x:Name="FaviconImage"
-                                                    Grid.Column="0"
-                                                    Width="16"
-                                                    Height="16"
-                                                    Source="{x:Bind Tab.FaviconData, Converter={StaticResource ByteArrayToImageSourceConverter}, Mode=OneWay}"
-                                                    VerticalAlignment="Center"
-                                                    Visibility="{x:Bind Tab.FaviconData, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
-
-                                                <TextBlock Grid.Column="1"
-                                                    Text="{x:Bind Tab.Title}"
-                                                    Style="{StaticResource BodySmallTextStyle}"
-                                                    TextTrimming="CharacterEllipsis"
-                                                    VerticalAlignment="Center"
-                                                    Foreground="{x:Bind Tab.IsActive, Converter={StaticResource ActiveTabForegroundConverter}, Mode=OneWay}" />
-
-                                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                                    <FontIcon x:Name="AudioIcon"
-                                                        Glyph="\uE7D0"
-                                                        FontSize="10"
-                                                        Foreground="{ThemeResource PrimaryBrush}"
-                                                        Visibility="{x:Bind Tab.HasAudio, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
-                                                    <Button x:Name="CloseTabButton"
-                                                        Style="{StaticResource ToolbarButtonStyle}"
-                                                        Padding="4"
-                                                        MinWidth="24"
-                                                        MinHeight="24"
-                                                        Visibility="Collapsed"
-                                                        Click="OnCloseTabClick"
-                                                        Tag="{x:Bind}">
-                                                        <FontIcon Glyph="\uE711" FontSize="10" />
-                                                    </Button>
-                                                </StackPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="8,4">
+            <StackPanel x:Name="ContentPanel" Spacing="4">
+                <!-- Favorites Bar -->
+                <Border x:Name="FavoritesSection" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="8" Padding="8,4" Visibility="Collapsed">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="FAVORITES" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" Margin="8,0,0,4" />
+                        <ItemsControl x:Name="FavoritesList" ItemsSource="{Binding Favorites}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:Bookmark">
+                                    <Button Style="{StaticResource SidebarItemStyle}" Tag="{x:Bind}" Click="OnFavoriteClick" ToolTipService.ToolTip="{x:Bind Title}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                            <Grid Width="20" Height="20" VerticalAlignment="Center" Grid.Column="0">
+                                                <Image Source="{x:Bind FaviconUrl, Converter={StaticResource ByteArrayToImageSourceConverter}, Mode=OneWay}" Width="16" Height="16" Stretch="Uniform" Visibility="{x:Bind FaviconUrl, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                                                <FontIcon Glyph="\uE734" FontSize="12" Foreground="{ThemeResource OnSurfaceVariantBrush}" Visibility="{x:Bind FaviconUrl, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}" />
                                             </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
-
-            <!-- Bookmarks View -->
-            <ScrollViewer x:Name="BookmarksView"
-                Visibility="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=Bookmarks, Mode=OneWay}"
-                VerticalScrollBarVisibility="Auto"
-                HorizontalScrollBarVisibility="Disabled"
-                Padding="8,8,0,8">
-                <ItemsControl ItemsSource="{Binding Bookmarks, Mode=OneWay}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:SidebarViewModel+BookmarkFolderItem">
-                            <StackPanel Margin="0,0,0,4">
-                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,4">
-                                    <FontIcon Glyph="\uE712"
-                                        FontSize="12"
-                                        Foreground="{ThemeResource OnSurfaceVariantBrush}"
-                                        VerticalAlignment="Center"
-                                        Visibility="{x:Bind Children.Count, Converter={StaticResource IntToVisibilityConverter}, Mode=OneWay}"
-                                        RenderTransformOrigin="0.5,0.5">
-                                        <FontIcon.RenderTransform>
-                                            <RotateTransform Angle="{x:Bind IsExpanded, Converter={StaticResource BoolToRotationConverter}, Mode=OneWay}" />
-                                        </FontIcon.RenderTransform>
-                                    </FontIcon>
-                                    <FontIcon Glyph="\uE8A4"
-                                        FontSize="16"
-                                        Foreground="{ThemeResource OnSurfaceVariantBrush}"
-                                        VerticalAlignment="Center"
-                                        Visibility="{x:Bind Children.Count, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}" />
-                                    <TextBlock Text="{x:Bind Folder.Title}"
-                                        Style="{StaticResource BodySmallTextStyle}"
-                                        FontWeight="Medium"
-                                        VerticalAlignment="Center"
-                                        Margin="8,0,0,0" />
-                                    <Button Style="{StaticResource ToolbarButtonStyle}"
-                                        Padding="4"
-                                        ToolTipService.ToolTip="More options"
-                                        Click="OnBookmarkMoreClick"
-                                        Tag="{x:Bind}">
-                                        <FontIcon Glyph="\uE712" FontSize="12" />
+                                            <TextBlock Grid.Column="1" Text="{x:Bind Title}" Style="{StaticResource BodySmallTextStyle}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        </Grid>
                                     </Button>
-                                </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
 
-                                <ItemsControl ItemsSource="{x:Bind Children, Mode=OneWay}"
-                                    Visibility="{x:Bind IsExpanded, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="16,2,8,2">
-                                                <FontIcon Glyph="{Binding Icon, Mode=OneWay}"
-                                                    FontSize="14"
-                                                    Foreground="{ThemeResource OnSurfaceVariantBrush}"
-                                                    VerticalAlignment="Center" />
-                                                <TextBlock Text="{Binding Title, Mode=OneWay}"
-                                                    Style="{StaticResource BodySmallTextStyle}"
-                                                    TextTrimming="CharacterEllipsis"
-                                                    VerticalAlignment="Center" />
-                                                <Button Style="{StaticResource ToolbarButtonStyle}"
-                                                    Padding="4"
-                                                    MinWidth="24"
-                                                    MinHeight="24"
-                                                    Visibility="Collapsed"
-                                                    Click="OnBookmarkItemMoreClick"
-                                                    Tag="{Binding}">
-                                                    <FontIcon Glyph="\uE712" FontSize="10" />
+                <!-- Bookmarks Tree -->
+                <Border x:Name="BookmarksSection" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="8" Padding="8,4" Visibility="Collapsed">
+                    <StackPanel Spacing="2">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="8,0,0,4">
+                            <TextBlock Text="BOOKMARKS" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                            <Button Style="{StaticResource ToolbarButtonStyle}" Grid.Column="2" Width="28" Height="28" Padding="0" Click="OnAddBookmarkClick" ToolTipService.ToolTip="Add Bookmark">
+                                <FontIcon Glyph="\uE710" FontSize="12" />
+                            </Button>
+                        </Grid>
+                        <TreeView x:Name="BookmarksTree" ItemsSource="{Binding BookmarkTree}" MinHeight="200">
+                            <TreeView.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BookmarkFolder">
+                                    <TreeViewItem ItemsSource="{x:Bind Children}" IsExpanded="True">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon Glyph="\uE8A4" FontSize="14" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodySmallTextStyle}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </TreeViewItem>
+                                </DataTemplate>
+                            </TreeView.ItemTemplate>
+                            <TreeView.ItemContainerStyle>
+                                <Style TargetType="TreeViewItem">
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="TreeViewItem">
+                                                <Grid>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="*" />
+                                                    </Grid.RowDefinitions>
+                                                    <ContentPresenter x:Name="HeaderPresenter" Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" Padding="8,4" />
+                                                    <ItemsPresenter x:Name="ItemsPresenter" Grid.Row="1" Visibility="Collapsed" />
+                                                    <VisualStateManager.VisualStateGroups>
+                                                        <VisualStateGroup x:Name="ExpansionStates">
+                                                            <VisualState x:Name="Expanded">
+                                                                <VisualState.Setters>
+                                                                    <Setter Target="ItemsPresenter.Visibility" Value="Visible" />
+                                                                </VisualState.Setters>
+                                                            </VisualState>
+                                                            <VisualState x:Name="Collapsed" />
+                                                        </VisualStateGroup>
+                                                    </VisualStateManager.VisualStateGroups>
+                                                </Grid>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </TreeView.ItemContainerStyle>
+                        </TreeView>
+                    </StackPanel>
+                </Border>
+
+                <!-- Reading List -->
+                <Border x:Name="ReadingListSection" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="8" Padding="8,4">
+                    <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="8,0,0,4">
+                            <TextBlock Text="READING LIST" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                            <Button Style="{StaticResource ToolbarButtonStyle}" Grid.Column="2" Width="28" Height="28" Padding="0" Click="OnAddReadingListClick" ToolTipService.ToolTip="Add Current Page">
+                                <FontIcon Glyph="\uE710" FontSize="12" />
+                            </Button>
+                        </Grid>
+                        <ItemsControl x:Name="ReadingListItems" ItemsSource="{Binding ReadingList}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ReadingListItem">
+                                    <Button Style="{StaticResource SidebarItemStyle}" Tag="{x:Bind}" Click="OnReadingListClick" ToolTipService.ToolTip="{x:Bind Title}" ContextFlyout="{StaticResource ReadingListItemFlyout}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="4,0">
+                                            <Grid Width="24" Height="24" VerticalAlignment="Center" Grid.Column="0">
+                                                <Image Source="{x:Bind PreviewImage, Converter={StaticResource ByteArrayToImageSourceConverter}, Mode=OneWay}" Width="24" Height="24" Stretch="UniformToFill" Visibility="{x:Bind PreviewImage, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                                                <FontIcon Glyph="\uE70C" FontSize="14" Foreground="{ThemeResource OnSurfaceVariantBrush}" Visibility="{x:Bind PreviewImage, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}" />
+                                            </Grid>
+                                            <StackPanel Grid.Column="1" Spacing="2" MinWidth="0">
+                                                <TextBlock Text="{x:Bind Title}" Style="{StaticResource BodySmallTextStyle}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{x:Bind EstimatedReadingTimeMinutes, StringFormat='{}{0} min read'}" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                <Button Style="{StaticResource ToolbarButtonStyle}" Width="24" Height="24" Padding="0" Tag="{x:Bind}" Click="OnMarkReadClick" ToolTipService.ToolTip="{x:Bind IsRead, Converter={StaticResource ReadTooltipConverter}}">
+                                                    <FontIcon Glyph="{x:Bind IsRead, Converter={StaticResource ReadIconConverter}}" FontSize="10" />
                                                 </Button>
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
-
-            <!-- Reading List View -->
-            <ScrollViewer x:Name="ReadingListView"
-                Visibility="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=ReadingList, Mode=OneWay}"
-                VerticalScrollBarVisibility="Auto"
-                HorizontalScrollBarVisibility="Disabled"
-                Padding="8,8,0,8">
-                <ItemsControl ItemsSource="{Binding ReadingList, Mode=OneWay}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:SidebarViewModel+ReadingListItem">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="8,4">
-                                <Border Width="48" Height="48"
-                                    Background="{ThemeResource SurfaceVariantBrush}"
-                                    CornerRadius="4"
-                                    VerticalAlignment="Top">
-                                    <Image Source="{x:Bind Item.PreviewImage, Converter={StaticResource ByteArrayToImageSourceConverter}, Mode=OneWay}"
-                                        Stretch="UniformToFill"
-                                        Visibility="{x:Bind Item.PreviewImage, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
-                                    <FontIcon Glyph="\uE70C"
-                                        FontSize="20"
-                                        Foreground="{ThemeResource OnSurfaceVariantBrush}"
-                                        VerticalAlignment="Center"
-                                        HorizontalAlignment="Center"
-                                        Visibility="{x:Bind Item.PreviewImage, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}" />
-                                </Border>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{x:Bind Item.Title}"
-                                        Style="{StaticResource BodySmallTextStyle}"
-                                        TextTrimming="CharacterEllipsis"
-                                        MaxLines="2" />
-                                    <TextBlock Text="{x:Bind Item.Url, Converter={StaticResource UrlToDomainConverter}, Mode=OneWay}"
-                                        Style="{StaticResource BodySmallTextStyle}"
-                                        Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                                    <TextBlock Text="{x:Bind Item.EstimatedReadingTimeMinutes, Converter={StaticResource ReadingTimeConverter}, Mode=OneWay}"
-                                        Style="{StaticResource LabelSmallTextStyle}"
-                                        Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                    <CheckBox IsChecked="{x:Bind IsRead, Mode=TwoWay}"
-                                        Style="{StaticResource SafariCheckBoxStyle}"
-                                        MinWidth="20"
-                                        MinHeight="20" />
-                                    <Button Style="{StaticResource ToolbarButtonStyle}"
-                                        Padding="4"
-                                        MinWidth="24"
-                                        MinHeight="24"
-                                        Visibility="Collapsed"
-                                        Click="OnReadingListMoreClick"
-                                        Tag="{x:Bind}">
-                                        <FontIcon Glyph="\uE712" FontSize="10" />
+                                                <Button Style="{StaticResource ToolbarButtonStyle}" Width="24" Height="24" Padding="0" Tag="{x:Bind}" Click="OnRemoveReadingListClick" ToolTipService.ToolTip="Remove">
+                                                    <FontIcon Glyph="\uE711" FontSize="10" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
                                     </Button>
-                                </StackPanel>
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
 
-            <!-- History View -->
-            <ScrollViewer x:Name="HistoryView"
-                Visibility="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=History, Mode=OneWay}"
-                VerticalScrollBarVisibility="Auto"
-                HorizontalScrollBarVisibility="Disabled"
-                Padding="8,8,0,8">
-                <ItemsControl ItemsSource="{Binding History, Mode=OneWay}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:SidebarViewModel+HistoryGroupItem">
-                            <StackPanel Margin="0,0,0,8">
-                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,4">
-                                    <FontIcon Glyph="\uE712"
-                                        FontSize="12"
-                                        Foreground="{ThemeResource OnSurfaceVariantBrush}"
-                                        VerticalAlignment="Center"
-                                        RenderTransformOrigin="0.5,0.5">
-                                        <FontIcon.RenderTransform>
-                                            <RotateTransform Angle="{x:Bind IsExpanded, Converter={StaticResource BoolToRotationConverter}, Mode=OneWay}" />
-                                        </FontIcon.RenderTransform>
-                                    </FontIcon>
-                                    <TextBlock Text="{x:Bind Date, Converter={StaticResource DateToRelativeStringConverter}, Mode=OneWay}"
-                                        Style="{StaticResource BodySmallTextStyle}"
-                                        FontWeight="Medium"
-                                        VerticalAlignment="Center"
-                                        Margin="8,0,0,0" />
-                                </Grid>
-
-                                <ItemsControl ItemsSource="{x:Bind Items, Mode=OneWay}"
-                                    Visibility="{x:Bind IsExpanded, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:SidebarViewModel+HistoryItem">
-                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="16,2,8,2">
-                                                <FontIcon Glyph="\uE81C"
-                                                    FontSize="14"
-                                                    Foreground="{ThemeResource OnSurfaceVariantBrush}"
-                                                    VerticalAlignment="Center" />
-                                                <StackPanel VerticalAlignment="Center">
-                                                    <TextBlock Text="{x:Bind Entry.Title}"
-                                                        Style="{StaticResource BodySmallTextStyle}"
-                                                        TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{x:Bind Entry.Url, Converter={StaticResource UrlToDomainConverter}, Mode=OneWay}"
-                                                        Style="{StaticResource LabelSmallTextStyle}"
-                                                        Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                                                </StackPanel>
-                                                <TextBlock Text="{x:Bind Entry.VisitTime, Converter={StaticResource DateTimeToRelativeStringConverter}, Mode=OneWay}"
-                                                    Style="{StaticResource LabelSmallTextStyle}"
-                                                    Foreground="{ThemeResource OnSurfaceVariantBrush}"
-                                                    VerticalAlignment="Center" />
+                <!-- History -->
+                <Border x:Name="HistorySection" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="8" Padding="8,4">
+                    <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="8,0,0,4">
+                            <TextBlock Text="HISTORY" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                            <Button Style="{StaticResource ToolbarButtonStyle}" Grid.Column="2" Width="28" Height="28" Padding="0" Click="OnClearHistoryClick" ToolTipService.ToolTip="Clear History">
+                                <FontIcon Glyph="\uE74D" FontSize="12" />
+                            </Button>
+                        </Grid>
+                        <ItemsControl x:Name="HistoryItems" ItemsSource="{Binding RecentHistory}" MaxHeight="300">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:HistoryEntry">
+                                    <Button Style="{StaticResource SidebarItemStyle}" Tag="{x:Bind}" Click="OnHistoryClick" ToolTipService.ToolTip="{x:Bind Url}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="4,0">
+                                            <Grid Width="20" Height="20" VerticalAlignment="Center" Grid.Column="0">
+                                                <FontIcon Glyph="\uE81C" FontSize="12" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
                                             </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
-        </Grid>
+                                            <StackPanel Grid.Column="1" Spacing="2" MinWidth="0">
+                                                <TextBlock Text="{x:Bind Title}" Style="{StaticResource BodySmallTextStyle}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{x:Bind Url}" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Text="{x:Bind VisitTime, Converter={StaticResource RelativeTimeConverter}}" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Downloads -->
+                <Border x:Name="DownloadsSection" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="8" Padding="8,4">
+                    <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="8,0,0,4">
+                            <TextBlock Text="DOWNLOADS" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                            <Button Style="{StaticResource ToolbarButtonStyle}" Grid.Column="2" Width="28" Height="28" Padding="0" Click="OnOpenDownloadsClick" ToolTipService.ToolTip="Open Downloads Page">
+                                <FontIcon Glyph="\uE70E" FontSize="12" />
+                            </Button>
+                        </Grid>
+                        <ItemsControl x:Name="DownloadsItems" ItemsSource="{Binding RecentDownloads}" MaxHeight="200">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:DownloadItem">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="4,0">
+                                        <Grid Width="20" Height="20" VerticalAlignment="Center" Grid.Column="0">
+                                            <FontIcon Glyph="\uE896" FontSize="12" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                                        </Grid>
+                                        <StackPanel Grid.Column="1" Spacing="2" MinWidth="0">
+                                            <TextBlock Text="{x:Bind FileName}" Style="{StaticResource BodySmallTextStyle}" TextTrimming="CharacterEllipsis" />
+                                            <ProgressBar Value="{x:Bind Progress}" Maximum="1" Height="4" Foreground="{ThemeResource PrimaryBrush}" Background="Transparent" BorderThickness="0" Visibility="{x:Bind IsInProgress, Converter={StaticResource BoolToVisConverter}}" />
+                                            <TextBlock Text="{x:Bind StatusText}" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                            <Button Style="{StaticResource ToolbarButtonStyle}" Width="24" Height="24" Padding="0" Tag="{x:Bind}" Click="OnPauseDownloadClick" Visibility="{x:Bind IsInProgress, Converter={StaticResource BoolToVisConverter}}" ToolTipService.ToolTip="Pause">
+                                                <FontIcon Glyph="\uE769" FontSize="10" />
+                                            </Button>
+                                            <Button Style="{StaticResource ToolbarButtonStyle}" Width="24" Height="24" Padding="0" Tag="{x:Bind}" Click="OnResumeDownloadClick" Visibility="{x:Bind IsPaused, Converter={StaticResource BoolToVisConverter}}" ToolTipService.ToolTip="Resume">
+                                                <FontIcon Glyph="\uE768" FontSize="10" />
+                                            </Button>
+                                            <Button Style="{StaticResource ToolbarButtonStyle}" Width="24" Height="24" Padding="0" Tag="{x:Bind}" Click="OnCancelDownloadClick" Visibility="{x:Bind CanCancel, Converter={StaticResource BoolToVisConverter}}" ToolTipService.ToolTip="Cancel">
+                                                <FontIcon Glyph="\uE711" FontSize="10" />
+                                            </Button>
+                                            <Button Style="{StaticResource ToolbarButtonStyle}" Width="24" Height="24" Padding="0" Tag="{x:Bind}" Click="OnOpenDownloadClick" Visibility="{x:Bind IsCompleted, Converter={StaticResource BoolToVisConverter}}" ToolTipService.ToolTip="Open">
+                                                <FontIcon Glyph="\uE73E" FontSize="10" />
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
 
         <!-- Footer -->
-        <Border Grid.Row="3"
-            Padding="8"
-            Background="{ThemeResource SurfaceVariantBrush}"
-            BorderBrush="{ThemeResource OutlineBrush}"
-            BorderThickness="0,1,0,0">
-            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-                <Button Style="{StaticResource ToolbarButtonStyle}"
-                    Content="Clear"
-                    Padding="12,6"
-                    Visibility="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=History, Mode=OneWay}"
-                    Click="OnClearHistoryClick" />
-                <Button Style="{StaticResource ToolbarButtonStyle}"
-                    Content="Import"
-                    Padding="12,6"
-                    Visibility="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=Bookmarks, Mode=OneWay}"
-                    Click="OnImportBookmarksClick" />
+        <Border Grid.Row="2" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="0,1,0,0" Padding="12,8">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Style="{StaticResource SecondaryButtonStyle}" Content="Settings" Click="OnSettingsClick" HorizontalAlignment="Stretch" />
+                <Button Style="{StaticResource SecondaryButtonStyle}" Content="Extensions" Click="OnExtensionsClick" HorizontalAlignment="Stretch" />
             </StackPanel>
         </Border>
+
+        <!-- Resize Grip (right edge) -->
+        <Rectangle x:Name="ResizeGrip" Width="4" HorizontalAlignment="Right" Fill="Transparent" Grid.RowSpan="3" Cursor="SizeWestEast" ManipulationMode="TranslateX" ManipulationDelta="OnResizeManipulation" />
     </Grid>
+
+    <UserControl.FlyoutBase.Resources>
+        <MenuFlyout x:Key="ReadingListItemFlyout">
+            <MenuFlyoutItem Text="Mark as Read" Icon="\uE73E" Click="OnMarkReadFlyoutClick" />
+            <MenuFlyoutItem Text="Save Offline" Icon="\uE70E" Click="OnSaveOfflineFlyoutClick" />
+            <MenuFlyoutSeparator />
+            <MenuFlyoutItem Text="Remove" Icon="\uE711" Click="OnRemoveReadingListFlyoutClick" />
+        </MenuFlyout>
+    </UserControl.FlyoutBase.Resources>
 </UserControl>

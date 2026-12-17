@@ -1,8 +1,8 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
 using Compass.Core;
 using Compass.Models;
 using Compass.Services;
@@ -11,28 +11,40 @@ namespace Compass.ViewModels;
 
 public sealed partial class ToolbarViewModel : ObservableObject
 {
+    private readonly ILogger<ToolbarViewModel> _logger;
     private readonly ITabManager _tabManager;
     private readonly ISettingsService _settings;
+    private readonly IDownloadService _downloadService;
     private readonly IBrowserService _browserService;
-    private readonly INotificationService _notificationService;
-    private UnifiedToolbar? _toolbar;
+    private Tab? _currentTab;
 
     public ToolbarViewModel(
+        ILogger<ToolbarViewModel> logger,
         ITabManager tabManager,
         ISettingsService settings,
-        IBrowserService browserService,
-        INotificationService notificationService)
+        IDownloadService downloadService,
+        IBrowserService browserService)
     {
+        _logger = logger;
         _tabManager = tabManager;
         _settings = settings;
+        _downloadService = downloadService;
         _browserService = browserService;
-        _notificationService = notificationService;
+
+        _tabManager.ActiveTabChanged += OnActiveTabChanged;
+        _downloadService.DownloadStarted += (s, e) => UpdateDownloadState();
+        _downloadService.DownloadProgress += (s, e) => UpdateDownloadState();
+        _downloadService.DownloadCompleted += (s, e) => UpdateDownloadState();
+        _downloadService.DownloadFailed += (s, e) => UpdateDownloadState();
+        _downloadService.DownloadCancelled += (s, e) => UpdateDownloadState();
+
+        _settings.SettingChanged += OnSettingChanged;
+        UpdateLayoutState();
     }
 
-    public void Initialize(UnifiedToolbar toolbar)
-    {
-        _toolbar = toolbar;
-    }
+    public ITabManager TabManager => _tabManager;
+    public ISettingsService Settings => _settings;
+    public IDownloadService DownloadService => _downloadService;
 
     [ObservableProperty]
     public partial bool CanGoBack { get; set; }
@@ -44,13 +56,16 @@ public sealed partial class ToolbarViewModel : ObservableObject
     public partial bool IsLoading { get; set; }
 
     [ObservableProperty]
-    public partial double LoadProgress { get; set; }
-
-    [ObservableProperty]
-    public partial string SecurityIcon { get; set; } = "\uE72E"; // Lock icon
-
-    [ObservableProperty]
     public partial string SecurityTooltip { get; set; } = "Connection is secure";
+
+    [ObservableProperty]
+    public partial ToolbarLayout ToolbarLayout { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowFavoritesBar { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowExtensionsButton { get; set; }
 
     [ObservableProperty]
     public partial bool ShowDownloadsButton { get; set; }
@@ -58,122 +73,137 @@ public sealed partial class ToolbarViewModel : ObservableObject
     [ObservableProperty]
     public partial int ActiveDownloadCount { get; set; }
 
-    [RelayCommand]
-    private void GoBack()
+    [ObservableProperty]
+    public partial bool HasActiveDownloads { get; set; }
+
+    public SmartSearchViewModel? SmartSearchViewModel { get; set; }
+
+    public void Initialize(UnifiedToolbar toolbar)
     {
-        _tabManager.ActiveTab?.GoBack();
+        UpdateLayoutState();
+        UpdateFavoritesBarVisibility();
     }
 
-    [RelayCommand]
-    private void GoForward()
+    private void OnSettingChanged(object? sender, SettingChangedEventArgs e)
     {
-        _tabManager.ActiveTab?.GoForward();
-    }
-
-    [RelayCommand]
-    private void ReloadOrStop()
-    {
-        var tab = _tabManager.ActiveTab;
-        if (tab == null) return;
-
-        if (tab.IsLoading)
+        if (e.Key == nameof(ISettingsService.ToolbarLayout))
         {
-            tab.Stop();
+            ToolbarLayout = _settings.ToolbarLayout;
+            UpdateLayoutState();
         }
-        else
+        else if (e.Key == nameof(ISettingsService.ShowFavoritesBar))
         {
-            tab.Reload();
+            ShowFavoritesBar = _settings.ShowFavoritesBar;
+            UpdateFavoritesBarVisibility();
+        }
+        else if (e.Key == nameof(ISettingsService.EnableExtensions))
+        {
+            ShowExtensionsButton = _settings.EnableExtensions;
         }
     }
 
-    [RelayCommand]
-    private void NewTab()
+    private void OnActiveTabChanged(object? sender, TabChangedEventArgs e)
     {
-        _tabManager.CreateTab("compass:start");
+        _currentTab = e.NewTab;
+        UpdateTabState(e.NewTab);
     }
 
-    [RelayCommand]
-    private void ToggleSidebar()
-    {
-        // Handled by MainViewModel
-    }
-
-    [RelayCommand]
-    private void ShowTabOverview()
-    {
-        // Handled by MainViewModel
-    }
-
-    [RelayCommand]
-    private void ShowDownloads()
-    {
-        // Handled by MainViewModel
-    }
-
-    [RelayCommand]
-    private void ShowOverflowMenu(UIElement anchor)
-    {
-        // Show context menu at anchor
-    }
-
-    public void UpdateForTab(Tab? tab)
+    private void UpdateTabState(Tab? tab)
     {
         if (tab == null)
         {
             CanGoBack = false;
             CanGoForward = false;
             IsLoading = false;
-            LoadProgress = 0;
-            SecurityIcon = "\uE72E";
-            SecurityTooltip = "Connection is secure";
+            SecurityTooltip = "No active tab";
             return;
         }
 
         CanGoBack = tab.CanGoBack;
         CanGoForward = tab.CanGoForward;
         IsLoading = tab.IsLoading;
-        LoadProgress = tab.LoadProgress;
 
-        // Update security icon based on tab's connection state
-        UpdateSecurityIndicator(tab);
-    }
-
-    private void UpdateSecurityIndicator(Tab tab)
-    {
-        try
+        // Security indicator
+        if (tab.Url.StartsWith("https://"))
         {
-            var uri = new Uri(tab.Url);
-            if (uri.Scheme == "https")
-            {
-                SecurityIcon = "\uE72E"; // Lock
-                SecurityTooltip = "Connection is secure";
-            }
-            else if (uri.Scheme == "http")
-            {
-                SecurityIcon = "\uE7BA"; // Warning
-                SecurityTooltip = "Connection is not secure";
-            }
-            else if (uri.Scheme == "compass")
-            {
-                SecurityIcon = "\uE72E"; // Lock for internal pages
-                SecurityTooltip = "Internal page";
-            }
-            else
-            {
-                SecurityIcon = "\uE7BA";
-                SecurityTooltip = "Unknown protocol";
-            }
+            SecurityTooltip = "Connection is secure";
         }
-        catch
+        else if (tab.Url.StartsWith("http://"))
         {
-            SecurityIcon = "\uE7BA";
-            SecurityTooltip = "Invalid URL";
+            SecurityTooltip = "Connection is not secure";
+        }
+        else if (tab.Url.StartsWith("compass:"))
+        {
+            SecurityTooltip = "Internal page";
+        }
+        else
+        {
+            SecurityTooltip = "Unknown connection";
         }
     }
 
-    public void UpdateDownloadState(int count, bool hasActive)
+    private void UpdateLayoutState()
     {
-        ActiveDownloadCount = count;
-        ShowDownloadsButton = hasActive || count > 0;
+        ToolbarLayout = _settings.ToolbarLayout;
+        ShowExtensionsButton = _settings.EnableExtensions;
+    }
+
+    private void UpdateFavoritesBarVisibility()
+    {
+        ShowFavoritesBar = _settings.ShowFavoritesBar;
+    }
+
+    public void UpdateDownloadState(int count = -1, bool hasActive = false)
+    {
+        if (count >= 0) ActiveDownloadCount = count;
+        HasActiveDownloads = hasActive || ActiveDownloadCount > 0;
+        ShowDownloadsButton = HasActiveDownloads || _downloadService.RecentDownloads.Count > 0;
+    }
+
+    [RelayCommand]
+    private void Back() => _currentTab?.GoBack();
+
+    [RelayCommand]
+    private void Forward() => _currentTab?.GoForward();
+
+    [RelayCommand]
+    private void Reload() => _currentTab?.Reload();
+
+    [RelayCommand]
+    private void Stop() => _currentTab?.Stop();
+
+    [RelayCommand]
+    private void Home() => _currentTab?.Navigate("compass:start");
+
+    [RelayCommand]
+    private void Extensions() => _tabManager.CreateTab("compass:extensions");
+
+    [RelayCommand]
+    private void Downloads() => _tabManager.CreateTab("compass:downloads");
+
+    [RelayCommand]
+    private void ToggleSidebar()
+    {
+        var mainWindow = App.MainWindow;
+        if (mainWindow?.DataContext is MainViewModel vm)
+        {
+            vm.ToggleSidebar();
+        }
+    }
+
+    [RelayCommand]
+    private void ShowProfileMenu()
+    {
+        // Show profile/menu flyout
+    }
+
+    // Favorites (from bookmarks bar folder)
+    public IEnumerable<Bookmark> Favorites
+    {
+        get
+        {
+            // This would be populated from BookmarkService
+            return Array.Empty<Bookmark>();
+        }
     }
 }

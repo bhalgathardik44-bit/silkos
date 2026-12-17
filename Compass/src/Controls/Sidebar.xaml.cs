@@ -1,8 +1,8 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
 using Compass.ViewModels;
+using Compass.Models;
 using Compass.Converters;
 
 namespace Compass.Controls;
@@ -27,136 +27,186 @@ public sealed partial class Sidebar : UserControl
 
     public void Initialize(Sidebar sidebar)
     {
-        // Initialize sidebar
+        // Initialize sidebar state
     }
 
-    private void OnSearchKeyDown(object sender, KeyRoutedEventArgs e)
+    private void OnFavoriteClick(object sender, RoutedEventArgs e)
     {
-        if (e.Key == Windows.System.VirtualKey.Enter)
+        if (sender is Button btn && btn.Tag is Bookmark bookmark)
         {
-            ViewModel.SearchCommand.Execute(null);
-            e.Handled = true;
-        }
-        else if (e.Key == Windows.System.VirtualKey.Escape)
-        {
-            ViewModel.ClearSearchCommand.Execute(null);
-            SearchBox.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
-            e.Handled = true;
-        }
-    }
-
-    private void OnTabPointerEntered(object sender, PointerRoutedEventArgs e)
-    {
-        if (sender is Grid grid)
-        {
-            grid.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
-            if (grid.FindName("CloseTabButton") is Button closeBtn)
+            var mainWindow = App.MainWindow;
+            if (mainWindow?.DataContext is MainViewModel vm)
             {
-                closeBtn.Visibility = Visibility.Visible;
+                vm.TabManager.CreateTab(bookmark.Url);
             }
         }
     }
 
-    private void OnTabPointerExited(object sender, PointerRoutedEventArgs e)
+    private void OnAddBookmarkClick(object sender, RoutedEventArgs e)
     {
-        if (sender is Grid grid)
+        var mainWindow = App.MainWindow;
+        if (mainWindow?.DataContext is MainViewModel vm)
         {
-            if (grid.FindName("CloseTabButton") is Button closeBtn)
+            vm.SidebarViewModel?.AddBookmarkCommand?.Execute(null);
+        }
+    }
+
+    private void OnAddReadingListClick(object sender, RoutedEventArgs e)
+    {
+        var mainWindow = App.MainWindow;
+        if (mainWindow?.DataContext is MainViewModel vm)
+        {
+            vm.SidebarViewModel?.AddToReadingListCommand?.Execute(null);
+        }
+    }
+
+    private void OnReadingListClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is ReadingListItem item)
+        {
+            var mainWindow = App.MainWindow;
+            if (mainWindow?.DataContext is MainViewModel vm)
             {
-                closeBtn.Visibility = Visibility.Collapsed;
+                vm.TabManager.CreateTab(item.Url);
             }
         }
     }
 
-    private void OnTabRightTapped(object sender, RightTappedRoutedEventArgs e)
+    private void OnMarkReadClick(object sender, RoutedEventArgs e)
     {
-        // Show context menu for tab
-    }
-
-    private void OnCloseTabClick(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button btn && btn.Tag is SidebarViewModel.TabItem tabItem)
+        if (sender is Button btn && btn.Tag is ReadingListItem item)
         {
-            ViewModel.CloseTabCommand.Execute(tabItem);
+            ViewModel?.ToggleReadStatusCommand?.Execute(item);
         }
     }
 
-    private void OnTabGroupMoreClick(object sender, RoutedEventArgs e)
+    private void OnRemoveReadingListClick(object sender, RoutedEventArgs e)
     {
-        // Show context menu for tab group
+        if (sender is Button btn && btn.Tag is ReadingListItem item)
+        {
+            ViewModel?.RemoveFromReadingListCommand?.Execute(item.Id);
+        }
     }
 
-    private void OnBookmarkMoreClick(object sender, RoutedEventArgs e)
+    private void OnHistoryClick(object sender, RoutedEventArgs e)
     {
-        // Show context menu for bookmark folder
-    }
-
-    private void OnBookmarkItemMoreClick(object sender, RoutedEventArgs e)
-    {
-        // Show context menu for bookmark item
-    }
-
-    private void OnReadingListMoreClick(object sender, RoutedEventArgs e)
-    {
-        // Show context menu for reading list item
+        if (sender is Button btn && btn.Tag is HistoryEntry entry)
+        {
+            var mainWindow = App.MainWindow;
+            if (mainWindow?.DataContext is MainViewModel vm)
+            {
+                vm.TabManager.CreateTab(entry.Url);
+            }
+        }
     }
 
     private void OnClearHistoryClick(object sender, RoutedEventArgs e)
     {
-        ViewModel.ClearHistoryCommand.Execute(null);
+        ViewModel?.ClearHistoryCommand?.Execute(null);
     }
 
-    private void OnImportBookmarksClick(object sender, RoutedEventArgs e)
+    private void OnOpenDownloadsClick(object sender, RoutedEventArgs e)
     {
-        ViewModel.ImportBookmarksCommand.Execute(null);
+        var mainWindow = App.MainWindow;
+        if (mainWindow?.DataContext is MainViewModel vm)
+        {
+            vm.TabManager.CreateTab("compass:downloads");
+        }
+    }
+
+    private void OnPauseDownloadClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is DownloadItem download)
+        {
+            ViewModel?.PauseDownloadCommand?.Execute(download);
+        }
+    }
+
+    private void OnResumeDownloadClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is DownloadItem download)
+        {
+            ViewModel?.ResumeDownloadCommand?.Execute(download);
+        }
+    }
+
+    private void OnCancelDownloadClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is DownloadItem download)
+        {
+            ViewModel?.CancelDownloadCommand?.Execute(download);
+        }
+    }
+
+    private void OnOpenDownloadClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is DownloadItem download)
+        {
+            ViewModel?.OpenDownloadCommand?.Execute(download);
+        }
+    }
+
+    private void OnSettingsClick(object sender, RoutedEventArgs e)
+    {
+        var mainWindow = App.MainWindow;
+        if (mainWindow?.DataContext is MainViewModel vm)
+        {
+            vm.SettingsViewModel.Open();
+        }
+    }
+
+    private void OnExtensionsClick(object sender, RoutedEventArgs e)
+    {
+        var mainWindow = App.MainWindow;
+        if (mainWindow?.DataContext is MainViewModel vm)
+        {
+            vm.TabManager.CreateTab("compass:extensions");
+        }
+    }
+
+    private void OnResizeManipulation(object sender, ManipulationDeltaRoutedEventArgs e)
+    {
+        var delta = e.Delta.Translation.X;
+        ViewModel?.AdjustWidthCommand?.Execute(-delta);
     }
 }
 
-// Additional converters
+// Additional converters for Sidebar
 namespace Compass.Converters
 {
-    public class ActiveTabForegroundConverter : IValueConverter
+    public class ReadTooltipConverter : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, string language)
         {
-            return value is true 
-                ? Application.Current.Resources["PrimaryBrush"] 
-                : Application.Current.Resources["OnSurfaceBrush"];
+            return value is true ? "Mark as Unread" : "Mark as Read";
         }
-
-        public object ConvertBack(object value, Type targetType, object parameter, string language)
-        {
-            throw new NotImplementedException();
-        }
+        public object ConvertBack(object value, Type targetType, object parameter, string language) => throw new NotImplementedException();
     }
 
-    public class BoolToRotationConverter : IValueConverter
+    public class ReadIconConverter : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, string language)
         {
-            return value is true ? 90 : 0;
+            return value is true ? "\uE73E" : "\uE73D"; // Check vs uncheck
         }
-
-        public object ConvertBack(object value, Type targetType, object parameter, string language)
-        {
-            throw new NotImplementedException();
-        }
+        public object ConvertBack(object value, Type targetType, object parameter, string language) => throw new NotImplementedException();
     }
 
-    public class ReadingTimeConverter : IValueConverter
+    public class RelativeTimeConverter : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, string language)
         {
-            if (value is int minutes && minutes > 0)
+            if (value is DateTime time)
             {
-                return $"{minutes} min read";
+                var diff = DateTime.UtcNow - time;
+                if (diff.TotalMinutes < 1) return "Just now";
+                if (diff.TotalMinutes < 60) return $"{(int)diff.TotalMinutes}m ago";
+                if (diff.TotalHours < 24) return $"{(int)diff.TotalHours}h ago";
+                if (diff.TotalDays < 7) return $"{(int)diff.TotalDays}d ago";
+                return time.ToString("MMM d");
             }
             return string.Empty;
         }
-
-        public object ConvertBack(object value, Type targetType, object parameter, string language)
-        {
-            throw new NotImplementedException();
-        }
+        public object ConvertBack(object value, Type targetType, object parameter, string language) => throw new NotImplementedException();
     }
 }

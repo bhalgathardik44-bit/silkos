@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -50,7 +51,6 @@ public sealed partial class TabContentHost : UserControl
     {
         if (tab == _currentTab) return;
 
-        // Hide current WebView
         if (_currentWebView != null)
         {
             _currentWebView.Visibility = Visibility.Collapsed;
@@ -65,21 +65,18 @@ public sealed partial class TabContentHost : UserControl
             return;
         }
 
-        // Check if it's an internal page
         if (tab.Url.StartsWith("compass:"))
         {
             ShowInternalPage(tab.Url);
             return;
         }
 
-        // Get or create WebView2 for this tab
         if (!_webViews.TryGetValue(tab, out var webView))
         {
             webView = CreateWebViewForTab(tab);
             _webViews[tab] = webView;
         }
 
-        // Show the WebView
         _currentWebView = webView;
         WebViewHost.Child = webView;
         webView.Visibility = Visibility.Visible;
@@ -87,7 +84,6 @@ public sealed partial class TabContentHost : UserControl
         LoadingOverlay.Visibility = Visibility.Collapsed;
         ErrorOverlay.Visibility = Visibility.Collapsed;
 
-        // Navigate if needed
         if (webView.CoreWebView2 != null && webView.CoreWebView2.Source != tab.Url)
         {
             webView.CoreWebView2.Navigate(tab.Url);
@@ -99,13 +95,8 @@ public sealed partial class TabContentHost : UserControl
         var webView = new WebView2
         {
             DefaultBackgroundColor = System.Drawing.Color.Transparent,
-            CreationProperties = new CoreWebView2CreationProperties
-            {
-                // Will be set based on tab.IsPrivate
-            }
         };
 
-        // Initialize WebView2 asynchronously
         _ = InitializeWebViewAsync(webView, tab);
 
         return webView;
@@ -115,15 +106,17 @@ public sealed partial class TabContentHost : UserControl
     {
         try
         {
-            var browserService = (App.Current as App)?.Services.GetRequiredService<IBrowserService>();
             var tabManager = (App.Current as App)?.Services.GetRequiredService<ITabManager>();
-            
-            // Get the appropriate environment (private vs normal)
-            // This would come from the TabManager's environments
-            // For now, use a simple initialization
-            
-            await webView.EnsureCoreWebView2Async();
-            
+            if (tabManager is TabManager tm)
+            {
+                var environment = tm.GetEnvironment(tab.IsPrivate);
+                await webView.EnsureCoreWebView2Async(environment);
+            }
+            else
+            {
+                await webView.EnsureCoreWebView2Async();
+            }
+
             if (webView.CoreWebView2 != null)
             {
                 ConfigureWebView(webView.CoreWebView2, tab);
@@ -139,7 +132,6 @@ public sealed partial class TabContentHost : UserControl
 
     private void ConfigureWebView(CoreWebView2 coreWebView2, Tab tab)
     {
-        // Navigation events
         coreWebView2.NavigationStarting += OnNavigationStarting;
         coreWebView2.NavigationCompleted += OnNavigationCompleted;
         coreWebView2.SourceChanged += OnSourceChanged;
@@ -151,21 +143,19 @@ public sealed partial class TabContentHost : UserControl
         coreWebView2.ContainsFullScreenElementChanged += OnContainsFullScreenElementChanged;
         coreWebView2.WebResourceResponseReceived += OnWebResourceResponseReceived;
 
-        // Settings
         var settings = coreWebView2.Settings;
         settings.IsScriptEnabled = true;
         settings.AreDefaultScriptDialogsEnabled = true;
         settings.AreDefaultContextMenusEnabled = true;
-        settings.AreDevToolsEnabled = true; // Controlled by settings
+        settings.AreDevToolsEnabled = true;
         settings.IsZoomControlEnabled = true;
-        settings.IsBuiltInErrorPageEnabled = false; // We handle errors ourselves
+        settings.IsBuiltInErrorPageEnabled = false;
         settings.IsSwipeNavigationEnabled = false;
 
-        // Content blocking
-        // Would integrate with ContentBlockerService here
-
-        // User agent
-        // coreWebView2.Settings.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Compass/1.0";
+        if (tab.IsPrivate)
+        {
+            settings.IsCookieEnabled = false;
+        }
     }
 
     private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
@@ -203,7 +193,6 @@ public sealed partial class TabContentHost : UserControl
         {
             _currentTab.State = Models.TabState.Loaded;
             
-            // Update history
             var historyService = (App.Current as App)?.Services.GetRequiredService<IHistoryService>();
             if (historyService != null && _currentTab != null)
             {
@@ -224,7 +213,6 @@ public sealed partial class TabContentHost : UserControl
         var source = _currentWebView?.CoreWebView2?.Source ?? string.Empty;
         _currentTab.Url = source;
         
-        // Update Smart Search
         var mainWindow = App.MainWindow;
         if (mainWindow?.DataContext is MainViewModel vm)
         {
@@ -247,7 +235,6 @@ public sealed partial class TabContentHost : UserControl
 
     private void OnPermissionRequested(object? sender, CoreWebView2PermissionRequestedEventArgs e)
     {
-        // Handle permission requests
         var state = GetSitePermissionState(e.PermissionKind, _currentTab?.Url);
         e.State = state switch
         {
@@ -259,15 +246,14 @@ public sealed partial class TabContentHost : UserControl
 
     private Models.PermissionState GetSitePermissionState(CoreWebView2PermissionKind kind, string? url)
     {
-        // Would check SiteSettings from database
         return Models.PermissionState.Ask;
     }
 
     private void OnNewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
     {
         e.Handled = true;
-        var newWindow = (App.Current as App)?.Services.GetRequiredService<IBrowserService>();
-        newWindow?.CreateNewWindow(e.Uri);
+        var browserService = (App.Current as App)?.Services.GetRequiredService<IBrowserService>();
+        browserService?.CreateNewWindow(e.Uri);
     }
 
     private void OnDownloadStarting(object? sender, CoreWebView2DownloadStartingEventArgs e)
@@ -287,12 +273,16 @@ public sealed partial class TabContentHost : UserControl
 
     private void OnWebResourceResponseReceived(object? sender, CoreWebView2WebResourceResponseReceivedEventArgs e)
     {
-        // Could be used for content blocking stats
+        var contentBlocker = (App.Current as App)?.Services.GetRequiredService<IContentBlockerService>();
+        if (contentBlocker != null && contentBlocker.ShouldBlockRequest(e.Request.Uri))
+        {
+            e.Response = null; // Cancel request
+        }
     }
 
     private void ShowStartPage()
     {
-        InternalPageFrame.Navigate(typeof(Views.StartPage));
+        InternalPageFrame.Navigate(typeof(Views.Pages.StartPage));
         InternalPageFrame.Visibility = Visibility.Visible;
         WebViewHost.Child = null;
         LoadingOverlay.Visibility = Visibility.Collapsed;
@@ -303,14 +293,15 @@ public sealed partial class TabContentHost : UserControl
     {
         var pageType = url switch
         {
-            "compass:start" => typeof(Views.StartPage),
-            "compass:settings" => typeof(Views.SettingsPage),
-            "compass:history" => typeof(Views.HistoryPage),
-            "compass:bookmarks" => typeof(Views.BookmarksPage),
-            "compass:reading-list" => typeof(Views.ReadingListPage),
-            "compass:downloads" => typeof(Views.DownloadsPage),
-            "compass:privacy-report" => typeof(Views.PrivacyReportPage),
-            _ => typeof(Views.StartPage)
+            "compass:start" => typeof(Views.Pages.StartPage),
+            "compass:settings" => typeof(Views.Pages.SettingsPage),
+            "compass:history" => typeof(Views.Pages.HistoryPage),
+            "compass:bookmarks" => typeof(Views.Pages.BookmarksPage),
+            "compass:reading-list" => typeof(Views.Pages.ReadingListPage),
+            "compass:downloads" => typeof(Views.Pages.DownloadsPage),
+            "compass:privacy-report" => typeof(Views.Pages.PrivacyReportPage),
+            "compass:motion-lab" => typeof(Views.Pages.MotionLabPage),
+            _ => typeof(Views.Pages.StartPage)
         };
 
         InternalPageFrame.Navigate(pageType);
@@ -360,7 +351,7 @@ public sealed partial class TabContentHost : UserControl
         FindBar.Visibility = Visibility.Collapsed;
         if (_currentWebView?.CoreWebView2 != null)
         {
-            _currentWebView.CoreWebView2.Find("", 0); // Clear find
+            _currentWebView.CoreWebView2.Find("", 0);
         }
     }
 
@@ -396,7 +387,6 @@ public sealed partial class TabContentHost : UserControl
         HideFindBar();
     }
 
-    // Tab methods
     public void GoBack()
     {
         _currentWebView?.CoreWebView2?.GoBack();
@@ -457,5 +447,10 @@ public sealed partial class TabContentHost : UserControl
     public void Resume()
     {
         // WebView2 resumes automatically when shown
+    }
+
+    public void RegisterController(Tab tab, CoreWebView2Controller controller)
+    {
+        _controllers[tab.Id] = controller;
     }
 }

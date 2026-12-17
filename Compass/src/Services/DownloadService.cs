@@ -1,43 +1,43 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
+using Microsoft.Web.WebView2.Core;
 using Compass.Core;
 using Compass.Models;
 
 namespace Compass.Services;
 
-public sealed partial class DownloadService : ObservableObject, IDownloadService
+public sealed class DownloadService : IDownloadService, INotifyPropertyChanged
 {
     private readonly ILogger<DownloadService> _logger;
     private readonly string _dbPath;
-    private readonly ISettingsService _settings;
     private readonly ObservableCollection<DownloadItem> _activeDownloads = new();
     private readonly ObservableCollection<DownloadItem> _recentDownloads = new();
-    private readonly SemaphoreSlim _dbLock = new(1, 1);
     private readonly Dictionary<long, CoreWebView2DownloadOperation> _operations = new();
+    private readonly SemaphoreSlim _dbLock = new(1, 1);
+    private long _nextId = 1;
 
     public event EventHandler<DownloadEventArgs>? DownloadStarted;
     public event EventHandler<DownloadEventArgs>? DownloadProgress;
     public event EventHandler<DownloadEventArgs>? DownloadCompleted;
     public event EventHandler<DownloadEventArgs>? DownloadFailed;
     public event EventHandler<DownloadEventArgs>? DownloadCancelled;
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     public IReadOnlyList<DownloadItem> ActiveDownloads => _activeDownloads;
     public IReadOnlyList<DownloadItem> RecentDownloads => _recentDownloads;
+    public bool IsPopoverOpen { get; set; }
 
-    [ObservableProperty]
-    public partial bool IsPopoverOpen { get; set; }
-
-    public DownloadService(ILogger<DownloadService> logger, ISettingsService settings)
+    public DownloadService(ILogger<DownloadService> logger)
     {
         _logger = logger;
-        _settings = settings;
+        
         var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var compassDir = Path.Combine(appData, "Compass");
         Directory.CreateDirectory(compassDir);
         _dbPath = Path.Combine(compassDir, "compass.db");
+
         InitializeDatabaseAsync().GetAwaiter().GetResult();
         LoadRecentDownloadsAsync().GetAwaiter().GetResult();
     }
@@ -54,26 +54,20 @@ public sealed partial class DownloadService : ObservableObject, IDownloadService
             cmd.CommandText = @"
                 CREATE TABLE IF NOT EXISTS Downloads (
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    ProfileId INTEGER NOT NULL,
                     Url TEXT NOT NULL,
                     FileName TEXT NOT NULL,
                     FilePath TEXT NOT NULL,
-                    MimeType TEXT,
+                    Referrer TEXT,
                     TotalBytes INTEGER NOT NULL DEFAULT 0,
                     ReceivedBytes INTEGER NOT NULL DEFAULT 0,
                     State INTEGER NOT NULL DEFAULT 0,
-                    Referrer TEXT,
-                    StartTime TEXT NOT NULL,
-                    EndTime TEXT,
                     ErrorMessage TEXT,
-                    IsDangerous INTEGER NOT NULL DEFAULT 0,
-                    HasMarkOfWeb INTEGER NOT NULL DEFAULT 1,
-                    Etag TEXT,
-                    CanResume INTEGER NOT NULL DEFAULT 0,
-                    FOREIGN KEY(ProfileId) REFERENCES Profiles(Id)
+                    StartedAt TEXT NOT NULL,
+                    CompletedAt TEXT,
+                    MimeType TEXT
                 );
                 
-                CREATE INDEX IF NOT EXISTS IX_Downloads_ProfileId_StartTime ON Downloads(ProfileId, StartTime DESC);";
+                CREATE INDEX IF NOT EXISTS IX_Downloads_StartedAt ON Downloads(StartedAt DESC);";
             await cmd.ExecuteNonQueryAsync();
         }
         finally
@@ -90,43 +84,32 @@ public sealed partial class DownloadService : ObservableObject, IDownloadService
             await using var connection = new SqliteConnection($"Data Source={_dbPath}");
             await connection.OpenAsync();
 
-            var profileId = GetActiveProfileId();
             var cmd = connection.CreateCommand();
-            cmd.CommandText = "SELECT * FROM Downloads WHERE ProfileId = @profileId ORDER BY StartTime DESC LIMIT 50";
-            cmd.Parameters.AddWithValue("@profileId", profileId);
+            cmd.CommandText = "SELECT * FROM Downloads ORDER BY StartedAt DESC LIMIT 100";
 
             await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
-                var download = new DownloadItem
+                var item = new DownloadItem
                 {
                     Id = reader.GetInt64(0),
-                    ProfileId = reader.GetInt64(1),
-                    Url = reader.GetString(2),
-                    FileName = reader.GetString(3),
-                    FilePath = reader.GetString(4),
-                    MimeType = reader.IsDBNull(5) ? null : reader.GetString(5),
-                    TotalBytes = reader.GetInt64(6),
-                    ReceivedBytes = reader.GetInt64(7),
-                    State = (DownloadState)reader.GetInt32(8),
-                    Referrer = reader.IsDBNull(9) ? null : reader.GetString(9),
-                    StartTime = DateTime.Parse(reader.GetString(10)),
-                    EndTime = reader.IsDBNull(11) ? null : DateTime.Parse(reader.GetString(11)),
-                    ErrorMessage = reader.IsDBNull(12) ? null : reader.GetString(12),
-                    IsDangerous = reader.GetBoolean(13),
-                    HasMarkOfWeb = reader.GetBoolean(14),
-                    Etag = reader.IsDBNull(15) ? null : reader.GetString(15),
-                    CanResume = reader.GetBoolean(16)
+                    Url = reader.GetString(1),
+                    FileName = reader.GetString(2),
+                    FilePath = reader.GetString(3),
+                    Referrer = reader.IsDBNull(4) ? null : reader.GetString(4),
+                    TotalBytes = reader.GetInt64(5),
+                    ReceivedBytes = reader.GetInt64(6),
+                    State = (DownloadState)reader.GetInt32(7),
+                    ErrorMessage = reader.IsDBNull(8) ? null : reader.GetString(8),
+                    StartedAt = DateTime.Parse(reader.GetString(9)),
+                    CompletedAt = reader.IsDBNull(10) ? null : DateTime.Parse(reader.GetString(10)),
+                    MimeType = reader.IsDBNull(11) ? null : reader.GetString(11)
                 };
 
-                if (download.State == DownloadState.InProgress || download.State == DownloadState.Pending)
+                _recentDownloads.Add(item);
+                if (item.State == DownloadState.InProgress || item.State == DownloadState.Paused)
                 {
-                    download.State = DownloadState.Failed; // Mark interrupted downloads as failed
-                    _recentDownloads.Add(download);
-                }
-                else
-                {
-                    _recentDownloads.Add(download);
+                    _activeDownloads.Add(item);
                 }
             }
         }
@@ -138,244 +121,171 @@ public sealed partial class DownloadService : ObservableObject, IDownloadService
 
     public async Task<DownloadItem> StartDownloadAsync(string url, string suggestedFileName, string? referrer = null)
     {
-        var downloadPath = _settings.DownloadPath;
-        var filePath = Path.Combine(downloadPath, suggestedFileName);
+        var settings = (App.Current as App)?.Services.GetService<ISettingsService>();
+        var downloadFolder = settings?.DownloadPath ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var downloadsPath = Path.Combine(downloadFolder, "Downloads");
+        Directory.CreateDirectory(downloadsPath);
+
+        var fileName = suggestedFileName;
+        var filePath = Path.Combine(downloadsPath, fileName);
         
-        // Ensure unique filename
+        // Handle duplicates
         var counter = 1;
         var originalPath = filePath;
         while (File.Exists(filePath))
         {
-            var name = Path.GetFileNameWithoutExtension(originalPath);
             var ext = Path.GetExtension(originalPath);
-            filePath = Path.Combine(downloadPath, $"{name} ({counter}){ext}");
+            var name = Path.GetFileNameWithoutExtension(originalPath);
+            fileName = $"{name} ({counter}){ext}";
+            filePath = Path.Combine(downloadsPath, fileName);
             counter++;
         }
 
-        var download = new DownloadItem
+        var item = new DownloadItem
         {
-            ProfileId = GetActiveProfileId(),
+            Id = _nextId++,
             Url = url,
-            FileName = Path.GetFileName(filePath),
+            FileName = fileName,
             FilePath = filePath,
-            State = DownloadState.Pending,
             Referrer = referrer,
-            StartTime = DateTime.UtcNow,
-            HasMarkOfWeb = true
+            State = DownloadState.InProgress,
+            StartedAt = DateTime.UtcNow
         };
 
-        _activeDownloads.Add(download);
-        DownloadStarted?.Invoke(this, new DownloadEventArgs { Download = download });
+        _activeDownloads.Add(item);
+        _recentDownloads.Insert(0, item);
+        if (_recentDownloads.Count > 100) _recentDownloads.RemoveAt(_recentDownloads.Count - 1);
 
-        // Save to database
-        await SaveDownloadAsync(download);
+        await SaveDownloadAsync(item);
+        DownloadStarted?.Invoke(this, new DownloadEventArgs { Download = item });
+        OnPropertyChanged(nameof(ActiveDownloads));
+        OnPropertyChanged(nameof(RecentDownloads));
 
-        // Start actual download via WebView2
-        // This would be called from the WebView2 download starting event
-        // For now, simulate
-        _ = SimulateDownloadAsync(download);
-
-        return download;
-    }
-
-    private async Task SimulateDownloadAsync(DownloadItem download)
-    {
-        download.State = DownloadState.InProgress;
-        DownloadProgress?.Invoke(this, new DownloadEventArgs { Download = download });
-        await UpdateDownloadAsync(download);
-
-        try
-        {
-            // Simulate download progress
-            for (int i = 0; i <= 100; i += 10)
-            {
-                await Task.Delay(100);
-                download.ReceivedBytes = (long)(download.TotalBytes * i / 100.0);
-                DownloadProgress?.Invoke(this, new DownloadEventArgs { Download = download });
-                await UpdateDownloadAsync(download);
-            }
-
-            download.State = DownloadState.Completed;
-            download.EndTime = DateTime.UtcNow;
-            download.ReceivedBytes = download.TotalBytes;
-            DownloadCompleted?.Invoke(this, new DownloadEventArgs { Download = download });
-        }
-        catch (Exception ex)
-        {
-            download.State = DownloadState.Failed;
-            download.ErrorMessage = ex.Message;
-            download.EndTime = DateTime.UtcNow;
-            DownloadFailed?.Invoke(this, new DownloadEventArgs { Download = download });
-        }
-        finally
-        {
-            await UpdateDownloadAsync(download);
-            MoveToRecent(download);
-        }
-    }
-
-    public void PauseDownload(DownloadItem download)
-    {
-        if (download.State != DownloadState.InProgress) return;
-        
-        download.State = DownloadState.Paused;
-        DownloadProgress?.Invoke(this, new DownloadEventArgs { Download = download });
-        _ = UpdateDownloadAsync(download);
-        
-        // Pause WebView2 download operation
-        if (_operations.TryGetValue(download.Id, out var operation))
-        {
-            operation.Pause();
-        }
-    }
-
-    public void ResumeDownload(DownloadItem download)
-    {
-        if (download.State != DownloadState.Paused) return;
-        
-        download.State = DownloadState.InProgress;
-        DownloadProgress?.Invoke(this, new DownloadEventArgs { Download = download });
-        _ = UpdateDownloadAsync(download);
-        
-        // Resume WebView2 download operation
-        if (_operations.TryGetValue(download.Id, out var operation))
-        {
-            operation.Resume();
-        }
-    }
-
-    public void CancelDownload(DownloadItem download)
-    {
-        if (download.State == DownloadState.Completed || download.State == DownloadState.Cancelled) return;
-        
-        download.State = DownloadState.Cancelled;
-        download.EndTime = DateTime.UtcNow;
-        DownloadCancelled?.Invoke(this, new DownloadEventArgs { Download = download });
-        _ = UpdateDownloadAsync(download);
-        
-        // Cancel WebView2 download operation
-        if (_operations.TryGetValue(download.Id, out var operation))
-        {
-            operation.Cancel();
-        }
-        
-        MoveToRecent(download);
-    }
-
-    public void RemoveDownload(DownloadItem download)
-    {
-        _activeDownloads.Remove(download);
-        _recentDownloads.Remove(download);
-        _ = DeleteDownloadAsync(download.Id);
-    }
-
-    public void ClearCompletedDownloads()
-    {
-        var completed = _recentDownloads.Where(d => d.State == DownloadState.Completed).ToList();
-        foreach (var download in completed)
-        {
-            _recentDownloads.Remove(download);
-            _ = DeleteDownloadAsync(download.Id);
-        }
-    }
-
-    public void OpenDownload(DownloadItem download)
-    {
-        if (download.State != DownloadState.Completed) return;
-        
-        try
-        {
-            var psi = new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = download.FilePath,
-                UseShellExecute = true
-            };
-            System.Diagnostics.Process.Start(psi);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to open download: {Path}", download.FilePath);
-        }
-    }
-
-    public void ShowInFolder(DownloadItem download)
-    {
-        try
-        {
-            var psi = new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = "explorer.exe",
-                Arguments = $"/select,\"{download.FilePath}\"",
-                UseShellExecute = true
-            };
-            System.Diagnostics.Process.Start(psi);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to show in folder: {Path}", download.FilePath);
-        }
+        return item;
     }
 
     public void RegisterDownloadOperation(long downloadId, CoreWebView2DownloadOperation operation)
     {
         _operations[downloadId] = operation;
         
-        operation.StateChanged += (sender, args) =>
+        operation.StateChanged += async (s, e) =>
         {
-            var download = _activeDownloads.FirstOrDefault(d => d.Id == downloadId);
-            if (download == null) return;
-
-            download.State = operation.State switch
+            if (_operations.TryGetValue(downloadId, out var op))
             {
-                CoreWebView2DownloadState.InProgress => DownloadState.InProgress,
-                CoreWebView2DownloadState.Completed => DownloadState.Completed,
-                CoreWebView2DownloadState.Cancelled => DownloadState.Cancelled,
-                CoreWebView2DownloadState.Interrupted => DownloadState.Failed,
-                _ => download.State
-            };
-
-            download.TotalBytes = operation.TotalBytesToReceive;
-            download.ReceivedBytes = operation.BytesReceived;
-            download.CanResume = operation.CanResume;
-            download.MimeType = operation.MimeType;
-
-            if (operation.State == CoreWebView2DownloadState.InProgress)
-            {
-                DownloadProgress?.Invoke(this, new DownloadEventArgs { Download = download });
+                await UpdateFromOperationAsync(downloadId, op);
             }
-            else if (operation.State == CoreWebView2DownloadState.Completed)
-            {
-                download.EndTime = DateTime.UtcNow;
-                DownloadCompleted?.Invoke(this, new DownloadEventArgs { Download = download });
-                MoveToRecent(download);
-            }
-            else if (operation.State == CoreWebView2DownloadState.Interrupted)
-            {
-                download.EndTime = DateTime.UtcNow;
-                download.ErrorMessage = operation.InterruptReason.ToString();
-                DownloadFailed?.Invoke(this, new DownloadEventArgs { Download = download });
-                MoveToRecent(download);
-            }
-
-            _ = UpdateDownloadAsync(download);
         };
     }
 
-    private void MoveToRecent(DownloadItem download)
+    private async Task UpdateFromOperationAsync(long downloadId, CoreWebView2DownloadOperation operation)
     {
-        _activeDownloads.Remove(download);
-        _recentDownloads.Insert(0, download);
+        var item = _activeDownloads.FirstOrDefault(d => d.Id == downloadId) 
+            ?? _recentDownloads.FirstOrDefault(d => d.Id == downloadId);
         
-        // Keep only last 50
-        while (_recentDownloads.Count > 50)
+        if (item == null) return;
+
+        item.TotalBytes = operation.TotalBytesToReceive;
+        item.ReceivedBytes = operation.BytesReceived;
+        item.MimeType = operation.MimeType;
+
+        switch (operation.State)
         {
-            var old = _recentDownloads[^1];
-            _recentDownloads.RemoveAt(_recentDownloads.Count - 1);
-            _ = DeleteDownloadAsync(old.Id);
+            case CoreWebView2DownloadState.InProgress:
+                item.State = DownloadState.InProgress;
+                DownloadProgress?.Invoke(this, new DownloadEventArgs { Download = item });
+                break;
+            case CoreWebView2DownloadState.Completed:
+                item.State = DownloadState.Completed;
+                item.CompletedAt = DateTime.UtcNow;
+                item.ReceivedBytes = item.TotalBytes;
+                _activeDownloads.Remove(item);
+                DownloadCompleted?.Invoke(this, new DownloadEventArgs { Download = item });
+                break;
+            case CoreWebView2DownloadState.Interrupted:
+                item.State = DownloadState.Failed;
+                item.ErrorMessage = operation.InterruptReason.ToString();
+                _activeDownloads.Remove(item);
+                DownloadFailed?.Invoke(this, new DownloadEventArgs { Download = item });
+                break;
+        }
+
+        await SaveDownloadAsync(item);
+        OnPropertyChanged(nameof(ActiveDownloads));
+        OnPropertyChanged(nameof(RecentDownloads));
+    }
+
+    public void PauseDownload(DownloadItem download)
+    {
+        if (_operations.TryGetValue(download.Id, out var operation))
+        {
+            operation.Pause();
+            download.State = DownloadState.Paused;
+            DownloadProgress?.Invoke(this, new DownloadEventArgs { Download = download });
+            SaveDownloadAsync(download).GetAwaiter().GetResult();
         }
     }
 
-    private async Task SaveDownloadAsync(DownloadItem download)
+    public void ResumeDownload(DownloadItem download)
+    {
+        if (_operations.TryGetValue(download.Id, out var operation))
+        {
+            operation.Resume();
+            download.State = DownloadState.InProgress;
+            DownloadProgress?.Invoke(this, new DownloadEventArgs { Download = download });
+            SaveDownloadAsync(download).GetAwaiter().GetResult();
+        }
+    }
+
+    public void CancelDownload(DownloadItem download)
+    {
+        if (_operations.TryGetValue(download.Id, out var operation))
+        {
+            operation.Cancel();
+            download.State = DownloadState.Cancelled;
+            _activeDownloads.Remove(download);
+            _operations.Remove(download.Id);
+            DownloadCancelled?.Invoke(this, new DownloadEventArgs { Download = download });
+            SaveDownloadAsync(download).GetAwaiter().GetResult();
+        }
+    }
+
+    public void RemoveDownload(DownloadItem download)
+    {
+        _recentDownloads.Remove(download);
+        _activeDownloads.Remove(download);
+        DeleteDownloadAsync(download.Id).GetAwaiter().GetResult();
+        OnPropertyChanged(nameof(ActiveDownloads));
+        OnPropertyChanged(nameof(RecentDownloads));
+    }
+
+    public void ClearCompletedDownloads()
+    {
+        var completed = _recentDownloads.Where(d => d.State == DownloadState.Completed || d.State == DownloadState.Failed || d.State == DownloadState.Cancelled).ToList();
+        foreach (var item in completed)
+        {
+            _recentDownloads.Remove(item);
+            DeleteDownloadAsync(item.Id).GetAwaiter().GetResult();
+        }
+        OnPropertyChanged(nameof(RecentDownloads));
+    }
+
+    public void OpenDownload(DownloadItem download)
+    {
+        if (File.Exists(download.FilePath))
+        {
+            Windows.System.Launcher.LaunchFileAsync(new Windows.Storage.StorageFile(download.FilePath));
+        }
+    }
+
+    public void ShowInFolder(DownloadItem download)
+    {
+        if (File.Exists(download.FilePath))
+        {
+            Windows.System.Launcher.LaunchFolderPathAsync(Path.GetDirectoryName(download.FilePath)!);
+        }
+    }
+
+    private async Task SaveDownloadAsync(DownloadItem item)
     {
         await _dbLock.WaitAsync();
         try
@@ -384,59 +294,28 @@ public sealed partial class DownloadService : ObservableObject, IDownloadService
             await connection.OpenAsync();
 
             var cmd = connection.CreateCommand();
-            if (download.Id == 0)
-            {
-                cmd.CommandText = @"
-                    INSERT INTO Downloads (ProfileId, Url, FileName, FilePath, MimeType, TotalBytes, ReceivedBytes, State, Referrer, StartTime, EndTime, ErrorMessage, IsDangerous, HasMarkOfWeb, Etag, CanResume)
-                    VALUES (@profileId, @url, @fileName, @filePath, @mimeType, @totalBytes, @receivedBytes, @state, @referrer, @startTime, @endTime, @errorMessage, @isDangerous, @hasMarkOfWeb, @etag, @canResume);
-                    SELECT last_insert_rowid();";
-            }
-            else
-            {
-                cmd.CommandText = @"
-                    UPDATE Downloads SET 
-                        TotalBytes = @totalBytes, ReceivedBytes = @receivedBytes, State = @state,
-                        EndTime = @endTime, ErrorMessage = @errorMessage, CanResume = @canResume
-                    WHERE Id = @id AND ProfileId = @profileId";
-                cmd.Parameters.AddWithValue("@id", download.Id);
-            }
+            cmd.CommandText = @"
+                INSERT OR REPLACE INTO Downloads (Id, Url, FileName, FilePath, Referrer, TotalBytes, ReceivedBytes, State, ErrorMessage, StartedAt, CompletedAt, MimeType)
+                VALUES (@id, @url, @fileName, @filePath, @referrer, @totalBytes, @receivedBytes, @state, @errorMessage, @startedAt, @completedAt, @mimeType)";
+            cmd.Parameters.AddWithValue("@id", item.Id);
+            cmd.Parameters.AddWithValue("@url", item.Url);
+            cmd.Parameters.AddWithValue("@fileName", item.FileName);
+            cmd.Parameters.AddWithValue("@filePath", item.FilePath);
+            cmd.Parameters.AddWithValue("@referrer", item.Referrer ?? (object)DBNull.Value);
+            cmd.Parameters.AddWithValue("@totalBytes", item.TotalBytes);
+            cmd.Parameters.AddWithValue("@receivedBytes", item.ReceivedBytes);
+            cmd.Parameters.AddWithValue("@state", (int)item.State);
+            cmd.Parameters.AddWithValue("@errorMessage", item.ErrorMessage ?? (object)DBNull.Value);
+            cmd.Parameters.AddWithValue("@startedAt", item.StartedAt.ToString("O"));
+            cmd.Parameters.AddWithValue("@completedAt", item.CompletedAt?.ToString("O") ?? (object)DBNull.Value);
+            cmd.Parameters.AddWithValue("@mimeType", item.MimeType ?? (object)DBNull.Value);
 
-            cmd.Parameters.AddWithValue("@profileId", download.ProfileId);
-            cmd.Parameters.AddWithValue("@url", download.Url);
-            cmd.Parameters.AddWithValue("@fileName", download.FileName);
-            cmd.Parameters.AddWithValue("@filePath", download.FilePath);
-            cmd.Parameters.AddWithValue("@mimeType", download.MimeType ?? (object)DBNull.Value);
-            cmd.Parameters.AddWithValue("@totalBytes", download.TotalBytes);
-            cmd.Parameters.AddWithValue("@receivedBytes", download.ReceivedBytes);
-            cmd.Parameters.AddWithValue("@state", (int)download.State);
-            cmd.Parameters.AddWithValue("@referrer", download.Referrer ?? (object)DBNull.Value);
-            cmd.Parameters.AddWithValue("@startTime", download.StartTime.ToString("O"));
-            cmd.Parameters.AddWithValue("@endTime", download.EndTime?.ToString("O") ?? (object)DBNull.Value);
-            cmd.Parameters.AddWithValue("@errorMessage", download.ErrorMessage ?? (object)DBNull.Value);
-            cmd.Parameters.AddWithValue("@isDangerous", download.IsDangerous ? 1 : 0);
-            cmd.Parameters.AddWithValue("@hasMarkOfWeb", download.HasMarkOfWeb ? 1 : 0);
-            cmd.Parameters.AddWithValue("@etag", download.Etag ?? (object)DBNull.Value);
-            cmd.Parameters.AddWithValue("@canResume", download.CanResume ? 1 : 0);
-
-            if (download.Id == 0)
-            {
-                var result = await cmd.ExecuteScalarAsync();
-                download.Id = Convert.ToInt64(result);
-            }
-            else
-            {
-                await cmd.ExecuteNonQueryAsync();
-            }
+            await cmd.ExecuteNonQueryAsync();
         }
         finally
         {
             _dbLock.Release();
         }
-    }
-
-    private async Task UpdateDownloadAsync(DownloadItem download)
-    {
-        await SaveDownloadAsync(download);
     }
 
     private async Task DeleteDownloadAsync(long id)
@@ -447,11 +326,9 @@ public sealed partial class DownloadService : ObservableObject, IDownloadService
             await using var connection = new SqliteConnection($"Data Source={_dbPath}");
             await connection.OpenAsync();
 
-            var profileId = GetActiveProfileId();
             var cmd = connection.CreateCommand();
-            cmd.CommandText = "DELETE FROM Downloads WHERE Id = @id AND ProfileId = @profileId";
+            cmd.CommandText = "DELETE FROM Downloads WHERE Id = @id";
             cmd.Parameters.AddWithValue("@id", id);
-            cmd.Parameters.AddWithValue("@profileId", profileId);
             await cmd.ExecuteNonQueryAsync();
         }
         finally
@@ -460,5 +337,12 @@ public sealed partial class DownloadService : ObservableObject, IDownloadService
         }
     }
 
-    private long GetActiveProfileId() => 1; // TODO: Inject IProfileManager
+    public bool HasActiveDownloads => _activeDownloads.Count > 0;
+    public bool HasCompletedDownloads => _recentDownloads.Any(d => d.State == DownloadState.Completed);
+    public int ActiveDownloadCount => _activeDownloads.Count;
+
+    private void OnPropertyChanged(string propertyName)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
 }

@@ -33,7 +33,7 @@ public interface ITabManager
     void ReopenClosedTab();
     IReadOnlyList<ClosedTabInfo> GetRecentlyClosedTabs();
     void ClearRecentlyClosedTabs();
-    void SuspendBackgroundTabs();
+    Task SuspendBackgroundTabsAsync();
     void ResumeTab(Tab tab);
 }
 
@@ -85,6 +85,12 @@ public interface ISettingsService
     bool EnableDeveloperTools { get; set; }
     string DownloadPath { get; set; }
     bool AskWhereToSaveDownloads { get; set; }
+
+    // Motion
+    bool ReducedMotion { get; set; }
+    double GlobalMotionSpeed { get; set; }
+    bool ShowTabAudioIndicator { get; set; }
+    bool ShowTabCloseButtonOnHover { get; set; }
 }
 
 public interface IHistoryService
@@ -145,6 +151,7 @@ public interface IDownloadService
     void OpenDownload(DownloadItem download);
     void ShowInFolder(DownloadItem download);
     bool IsPopoverOpen { get; set; }
+    void RegisterDownloadOperation(long downloadId, Microsoft.Web.WebView2.Core.CoreWebView2DownloadOperation operation);
 }
 
 public interface IContentBlockerService
@@ -156,6 +163,8 @@ public interface IContentBlockerService
     Task ReloadRulesAsync();
     Task UpdateListsAsync();
     IReadOnlyList<ContentBlockerRule> GetRules();
+    bool ShouldBlockRequest(string url);
+    PrivacyReportData GetPrivacyReportData();
 }
 
 public interface IFaviconService
@@ -200,11 +209,38 @@ public interface IWindowManager
     void BringToFront(Window window);
 }
 
-public interface IContextMenuService
+public interface ITabGroupService
 {
-    void ShowContextMenu(ContextMenuContext context, Point position);
-    void HideContextMenu();
-    bool IsOpen { get; }
+    IReadOnlyList<TabGroup> Groups { get; }
+    event EventHandler<TabGroupEventArgs> GroupAdded;
+    event EventHandler<TabGroupEventArgs> GroupRemoved;
+    event EventHandler<TabGroupEventArgs> GroupUpdated;
+
+    TabGroup CreateGroup(string name, string? color = null);
+    void DeleteGroup(TabGroup group);
+    void UpdateGroup(TabGroup group);
+    void ReorderGroups(int oldIndex, int newIndex);
+    TabGroup? GetGroupById(long id);
+}
+
+public interface IPasswordService
+{
+    Task<bool> SavePasswordAsync(string origin, string username, string password);
+    Task<bool> UpdatePasswordAsync(string origin, string username, string password);
+    Task<PasswordCredential?> GetPasswordAsync(string origin, string username);
+    Task<IReadOnlyList<PasswordCredential>> GetAllPasswordsAsync();
+    Task<bool> DeletePasswordAsync(string origin, string username);
+    Task<bool> DeleteAllPasswordsAsync();
+    Task<PasswordCredential?> FindPasswordForUrlAsync(string url);
+}
+
+public interface IWindow : IDisposable
+{
+    int Id { get; }
+    bool IsPrivate { get; }
+    void Activate();
+    void Close();
+    event EventHandler<WindowEventArgs> Closed;
 }
 
 // Event Args
@@ -242,10 +278,37 @@ public class WindowEventArgs : EventArgs
     public Window Window { get; set; } = null!;
 }
 
+public class TabGroupEventArgs : EventArgs
+{
+    public TabGroup Group { get; set; } = null!;
+}
+
 public class ClosedTabInfo
 {
     public Tab Tab { get; set; } = null!;
     public DateTime ClosedAt { get; set; }
     public int TabIndex { get; set; }
     public TabGroup? Group { get; set; }
+}
+
+public record PasswordCredential
+{
+    public string Origin { get; set; } = string.Empty;
+    public string Username { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+}
+
+public class PrivacyReportData
+{
+    public int TotalTrackersBlocked { get; set; }
+    public int SitesWithTrackers { get; set; }
+    public Dictionary<string, int> TrackersByCategory { get; set; } = new();
+    public List<TrackerInfo> TopTrackers { get; set; } = new();
+}
+
+public class TrackerInfo
+{
+    public string Domain { get; set; } = string.Empty;
+    public int BlockCount { get; set; }
+    public string Category { get; set; } = string.Empty;
 }

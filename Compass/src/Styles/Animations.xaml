@@ -2,300 +2,164 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Easing Functions -->
-    <CubicEase x:Key="EaseOutCubic" EasingMode="EaseOut" />
-    <CubicEase x:Key="EaseInCubic" EasingMode="EaseIn" />
-    <CubicEase x:Key="EaseInOutCubic" EasingMode="EaseInOut" />
-    <QuadraticEase x:Key="EaseOutQuadratic" EasingMode="EaseOut" />
-    <QuadraticEase x:Key="EaseInOutQuadratic" EasingMode="EaseInOut" />
-    <ExponentialEase x:Key="EaseOutExponential" EasingMode="EaseOut" Exponent="4" />
-    <ExponentialEase x:Key="EaseInOutExponential" EasingMode="EaseInOut" Exponent="4" />
-    <CircleEase x:Key="EaseOutCircular" EasingMode="EaseOut" />
-    <BackEase x:Key="EaseOutBack" EasingMode="EaseOut" Amplitude="0.3" />
-    <ElasticEase x:Key="EaseOutElastic" EasingMode="EaseOut" Oscillations="1" Springiness="3" />
-
-    <!-- Safari-style Spring Easing -->
-    <KeySpline x:Key="SafariSpringSpline" ControlPoint1="0.32,0.72" ControlPoint2="0,1" />
-    <KeySpline x:Key="SafariOutSpline" ControlPoint1="0.45,0" ControlPoint2="0.75,0.25" />
-    <KeySpline x:Key="SafariSpring2Spline" ControlPoint1="0.22,1.2" ControlPoint2="0.36,1" />
-
-    <!-- Duration Tokens -->
-    <x:Double x:Key="DurationUltraFast">80</x:Double>
-    <x:Double x:Key="DurationFast">120</x:Double>
-    <x:Double x:Key="DurationNormal">180</x:Double>
-    <x:Double x:Key="DurationMedium">240</x:Double>
-    <x:Double x:Key="DurationSlow">320</x:Double>
-    <x:Double x:Key="DurationVerySlow">480</x:Double>
-    <x:Double x:Key="DurationThemeWipe">600</x:Double>
-
-    <!-- Storyboards for Common Animations -->
-    
-    <!-- Fade In/Out -->
-    <Storyboard x:Key="FadeInStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="Opacity"
-            From="0" To="1"
-            Duration="0:0:0.16"
-            EasingFunction="{StaticResource EaseOutCubic}" />
+    <!-- Fade In/Out Animations -->
+    <Storyboard x:Key="FadeInAnimation">
+        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.15">
+            <DoubleAnimation.EasingFunction>
+                <CubicEase EasingMode="EaseOut" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
     </Storyboard>
 
-    <Storyboard x:Key="FadeOutStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="Opacity"
-            From="1" To="0"
-            Duration="0:0:0.16"
-            EasingFunction="{StaticResource EaseInCubic}" />
+    <Storyboard x:Key="FadeOutAnimation">
+        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0" Duration="0:0:0.15">
+            <DoubleAnimation.EasingFunction>
+                <CubicEase EasingMode="EaseIn" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
     </Storyboard>
 
-    <!-- Scale In/Out -->
-    <Storyboard x:Key="ScaleInStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-            From="0.9" To="1"
-            Duration="0:0:0.18"
-            EasingFunction="{StaticResource EaseOutBack}" />
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-            From="0.9" To="1"
-            Duration="0:0:0.18"
-            EasingFunction="{StaticResource EaseOutBack}" />
-        <DoubleAnimation Storyboard.TargetProperty="Opacity"
-            From="0" To="1"
-            Duration="0:0:0.12"
-            EasingFunction="{StaticResource EaseOutCubic}" />
+    <!-- Slide Animations -->
+    <Storyboard x:Key="SlideInFromRightAnimation">
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.TranslateX)" From="300" To="0" Duration="0:0:0.3">
+            <DoubleAnimation.EasingFunction>
+                <CubicEase EasingMode="EaseOut" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
+        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.2" />
     </Storyboard>
 
-    <Storyboard x:Key="ScaleOutStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-            From="1" To="0.9"
-            Duration="0:0:0.12"
-            EasingFunction="{StaticResource EaseInCubic}" />
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-            From="1" To="0.9"
-            Duration="0:0:0.12"
-            EasingFunction="{StaticResource EaseInCubic}" />
-        <DoubleAnimation Storyboard.TargetProperty="Opacity"
-            From="1" To="0"
-            Duration="0:0:0.12"
-            EasingFunction="{StaticResource EaseInCubic}" />
+    <Storyboard x:Key="SlideOutToRightAnimation">
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.TranslateX)" From="0" To="300" Duration="0:0:0.25">
+            <DoubleAnimation.EasingFunction>
+                <CubicEase EasingMode="EaseIn" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
+        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0" Duration="0:0:0.2" />
     </Storyboard>
 
-    <!-- Slide In/Out -->
-    <Storyboard x:Key="SlideInFromRightStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
-            From="40" To="0"
-            Duration="0:0:0.24"
-            EasingFunction="{StaticResource EaseOutCubic}" />
-        <DoubleAnimation Storyboard.TargetProperty="Opacity"
-            From="0" To="1"
-            Duration="0:0:0.16"
-            EasingFunction="{StaticResource EaseOutCubic}" />
+    <Storyboard x:Key="SlideInFromLeftAnimation">
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.TranslateX)" From="-300" To="0" Duration="0:0:0.3">
+            <DoubleAnimation.EasingFunction>
+                <CubicEase EasingMode="EaseOut" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
+        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.2" />
     </Storyboard>
 
-    <Storyboard x:Key="SlideOutToRightStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
-            From="0" To="40"
-            Duration="0:0:0.18"
-            EasingFunction="{StaticResource EaseInCubic}" />
-        <DoubleAnimation Storyboard.TargetProperty="Opacity"
-            From="1" To="0"
-            Duration="0:0:0.12"
-            EasingFunction="{StaticResource EaseInCubic}" />
+    <Storyboard x:Key="SlideOutToLeftAnimation">
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.TranslateX)" From="0" To="-300" Duration="0:0:0.25">
+            <DoubleAnimation.EasingFunction>
+                <CubicEase EasingMode="EaseIn" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
+        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0" Duration="0:0:0.2" />
     </Storyboard>
 
-    <Storyboard x:Key="SlideInFromLeftStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
-            From="-40" To="0"
-            Duration="0:0:0.24"
-            EasingFunction="{StaticResource EaseOutCubic}" />
-        <DoubleAnimation Storyboard.TargetProperty="Opacity"
-            From="0" To="1"
-            Duration="0:0:0.16"
-            EasingFunction="{StaticResource EaseOutCubic}" />
+    <Storyboard x:Key="SlideUpAnimation">
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.TranslateY)" From="20" To="0" Duration="0:0:0.25">
+            <DoubleAnimation.EasingFunction>
+                <CubicEase EasingMode="EaseOut" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
+        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.2" />
     </Storyboard>
 
-    <Storyboard x:Key="SlideOutToLeftStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
-            From="0" To="-40"
-            Duration="0:0:0.18"
-            EasingFunction="{StaticResource EaseInCubic}" />
-        <DoubleAnimation Storyboard.TargetProperty="Opacity"
-            From="1" To="0"
-            Duration="0:0:0.12"
-            EasingFunction="{StaticResource EaseInCubic}" />
+    <Storyboard x:Key="SlideDownAnimation">
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.TranslateY)" From="-20" To="0" Duration="0:0:0.25">
+            <DoubleAnimation.EasingFunction>
+                <CubicEase EasingMode="EaseOut" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
+        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.2" />
     </Storyboard>
 
-    <Storyboard x:Key="SlideInFromBottomStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
-            From="40" To="0"
-            Duration="0:0:0.28"
-            EasingFunction="{StaticResource EaseOutCubic}" />
-        <DoubleAnimation Storyboard.TargetProperty="Opacity"
-            From="0" To="1"
-            Duration="0:0:0.16"
-            EasingFunction="{StaticResource EaseOutCubic}" />
+    <!-- Scale Animations -->
+    <Storyboard x:Key="ScaleInAnimation">
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.ScaleX)" From="0.9" To="1" Duration="0:0:0.2">
+            <DoubleAnimation.EasingFunction>
+                <BackEase EasingMode="EaseOut" Amplitude="0.3" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.ScaleY)" From="0.9" To="1" Duration="0:0:0.2">
+            <DoubleAnimation.EasingFunction>
+                <BackEase EasingMode="EaseOut" Amplitude="0.3" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
+        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.15" />
     </Storyboard>
 
-    <Storyboard x:Key="SlideOutToBottomStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
-            From="0" To="40"
-            Duration="0:0:0.2"
-            EasingFunction="{StaticResource EaseInCubic}" />
-        <DoubleAnimation Storyboard.TargetProperty="Opacity"
-            From="1" To="0"
-            Duration="0:0:0.12"
-            EasingFunction="{StaticResource EaseInCubic}" />
+    <Storyboard x:Key="ScaleOutAnimation">
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.ScaleX)" From="1" To="0.9" Duration="0:0:0.15">
+            <DoubleAnimation.EasingFunction>
+                <CubicEase EasingMode="EaseIn" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.ScaleY)" From="1" To="0.9" Duration="0:0:0.15">
+            <DoubleAnimation.EasingFunction>
+                <CubicEase EasingMode="EaseIn" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
+        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0" Duration="0:0:0.15" />
     </Storyboard>
 
-    <!-- Circular Reveal (for Dark Mode Wipe) -->
-    <Storyboard x:Key="CircularRevealStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.Clip).(EllipseGeometry.RadiusX)"
-            From="0" To="1"
-            Duration="0:0:0.5"
-            EasingFunction="{StaticResource EaseOutCubic}" />
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.Clip).(EllipseGeometry.RadiusY)"
-            From="0" To="1"
-            Duration="0:0:0.5"
-            EasingFunction="{StaticResource EaseOutCubic}" />
+    <!-- Staggered Animation -->
+    <Storyboard x:Key="StaggerInAnimation">
+        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.3" BeginTime="0:0:0" />
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.TranslateY)" From="20" To="0" Duration="0:0:0.4" BeginTime="0:0:0">
+            <DoubleAnimation.EasingFunction>
+                <CubicEase EasingMode="EaseOut" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
     </Storyboard>
 
-    <!-- Number Odometer Animation -->
-    <Storyboard x:Key="OdometerStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
-            From="-40" To="0"
-            Duration="0:0:0.3"
-            EasingFunction="{StaticResource EaseOutCubic}" />
-        <DoubleAnimation Storyboard.TargetProperty="Opacity"
-            From="0" To="1"
-            Duration="0:0:0.15"
-            EasingFunction="{StaticResource EaseOutCubic}" />
+    <!-- Pulse Animation -->
+    <Storyboard x:Key="PulseAnimation" RepeatBehavior="Forever">
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.ScaleX)" From="1" To="1.05" Duration="0:0:1" AutoReverse="True">
+            <DoubleAnimation.EasingFunction>
+                <CubicEase EasingMode="EaseInOut" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.ScaleY)" From="1" To="1.05" Duration="0:0:1" AutoReverse="True">
+            <DoubleAnimation.EasingFunction>
+                <CubicEase EasingMode="EaseInOut" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
     </Storyboard>
 
-    <!-- Checkmark Draw -->
-    <Storyboard x:Key="CheckmarkDrawStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="(Path.StrokeDashOffset)"
-            From="100" To="0"
-            Duration="0:0:0.25"
-            EasingFunction="{StaticResource EaseOutCubic}" />
+    <!-- Shimmer Animation -->
+    <Storyboard x:Key="ShimmerAnimation" RepeatBehavior="Forever">
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.TranslateX)" From="-200" To="400" Duration="0:0:1.5">
+            <DoubleAnimation.EasingFunction>
+                <CubicEase EasingMode="EaseInOut" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
     </Storyboard>
 
-    <!-- Toast Slide In -->
-    <Storyboard x:Key="ToastSlideInStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
-            From="400" To="0"
-            Duration="0:0:0.35"
-            EasingFunction="{StaticResource EaseOutCubic}" />
-        <DoubleAnimation Storyboard.TargetProperty="Opacity"
-            From="0" To="1"
-            Duration="0:0:0.2"
-            EasingFunction="{StaticResource EaseOutCubic}" />
+    <!-- Tab Switch Animation -->
+    <Storyboard x:Key="TabSwitchAnimation">
+        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.15" />
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.TranslateX)" From="20" To="0" Duration="0:0:0.2">
+            <DoubleAnimation.EasingFunction>
+                <CubicEase EasingMode="EaseOut" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
     </Storyboard>
 
-    <Storyboard x:Key="ToastSlideOutStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
-            From="0" To="400"
-            Duration="0:0:0.25"
-            EasingFunction="{StaticResource EaseInCubic}" />
-        <DoubleAnimation Storyboard.TargetProperty="Opacity"
-            From="1" To="0"
-            Duration="0:0:0.15"
-            EasingFunction="{StaticResource EaseInCubic}" />
+    <!-- Sidebar Toggle Animation -->
+    <Storyboard x:Key="SidebarOpenAnimation">
+        <DoubleAnimation Storyboard.TargetProperty="Width" Duration="0:0:0.25">
+            <DoubleAnimation.EasingFunction>
+                <CubicEase EasingMode="EaseOut" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
     </Storyboard>
 
-    <!-- Tab Close Animation -->
-    <Storyboard x:Key="TabCloseStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-            From="1" To="0"
-            Duration="0:0:0.18"
-            EasingFunction="{StaticResource EaseInCubic}" />
-        <DoubleAnimation Storyboard.TargetProperty="Opacity"
-            From="1" To="0"
-            Duration="0:0:0.12"
-            EasingFunction="{StaticResource EaseInCubic}" />
+    <Storyboard x:Key="SidebarCloseAnimation">
+        <DoubleAnimation Storyboard.TargetProperty="Width" Duration="0:0:0.2">
+            <DoubleAnimation.EasingFunction>
+                <CubicEase EasingMode="EaseIn" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
     </Storyboard>
-
-    <!-- Tab Add Animation -->
-    <Storyboard x:Key="TabAddStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-            From="0" To="1"
-            Duration="0:0:0.2"
-            EasingFunction="{StaticResource EaseOutBack}" />
-        <DoubleAnimation Storyboard.TargetProperty="Opacity"
-            From="0" To="1"
-            Duration="0:0:0.12"
-            EasingFunction="{StaticResource EaseOutCubic}" />
-    </Storyboard>
-
-    <!-- Sidebar Collapse/Expand -->
-    <Storyboard x:Key="SidebarCollapseStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="Width"
-            From="280" To="0"
-            Duration="0:0:0.24"
-            EasingFunction="{StaticResource EaseOutCubic}" />
-    </Storyboard>
-
-    <Storyboard x:Key="SidebarExpandStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="Width"
-            From="0" To="280"
-            Duration="0:0:0.24"
-            EasingFunction="{StaticResource EaseOutCubic}" />
-    </Storyboard>
-
-    <!-- Theme Transition -->
-    <Storyboard x:Key="ThemeTransitionStoryboard">
-        <ColorAnimation Storyboard.TargetProperty="Color"
-            Duration="0:0:0.4"
-            EasingFunction="{StaticResource EaseOutCubic}" />
-    </Storyboard>
-
-    <!-- Shimmer Animation for Skeleton Loading -->
-    <Storyboard x:Key="ShimmerStoryboard" RepeatBehavior="Forever">
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
-            From="-100" To="100"
-            Duration="0:0:1.5"
-            EasingFunction="{StaticResource EaseInOutCubic}" />
-    </Storyboard>
-
-    <!-- Press Scale -->
-    <Storyboard x:Key="PressScaleStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-            From="1" To="0.96"
-            Duration="0:0:0.08"
-            EasingFunction="{StaticResource EaseOutCubic}" />
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-            From="1" To="0.96"
-            Duration="0:0:0.08"
-            EasingFunction="{StaticResource EaseOutCubic}" />
-    </Storyboard>
-
-    <Storyboard x:Key="PressReleaseStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-            From="0.96" To="1"
-            Duration="0:0:0.12"
-            EasingFunction="{StaticResource EaseOutBack}" />
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-            From="0.96" To="1"
-            Duration="0:0:0.12"
-            EasingFunction="{StaticResource EaseOutBack}" />
-    </Storyboard>
-
-    <!-- Hover Lift -->
-    <Storyboard x:Key="HoverLiftStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
-            From="0" To="-2"
-            Duration="0:0:0.15"
-            EasingFunction="{StaticResource EaseOutCubic}" />
-        <DoubleAnimation Storyboard.TargetProperty="Effect.BlurRadius"
-            From="4" To="12"
-            Duration="0:0:0.15"
-            EasingFunction="{StaticResource EaseOutCubic}" />
-    </Storyboard>
-
-    <Storyboard x:Key="HoverSettleStoryboard">
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
-            From="-2" To="0"
-            Duration="0:0:0.2"
-            EasingFunction="{StaticResource EaseOutBack}" />
-        <DoubleAnimation Storyboard.TargetProperty="Effect.BlurRadius"
-            From="12" To="4"
-            Duration="0:0:0.2"
-            EasingFunction="{StaticResource EaseOutBack}" />
-    </Storyboard>
-
 </ResourceDictionary>

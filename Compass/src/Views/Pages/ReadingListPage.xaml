@@ -11,77 +11,49 @@
 
     <Page.Resources>
         <converters:BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+        <converters:ByteArrayToImageSourceConverter x:Key="ByteArrayToImageSourceConverter" />
     </Page.Resources>
 
     <Grid Margin="24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="0,0,0,24">
-            <TextBlock Text="Reading List" Style="{StaticResource DisplaySmallTextStyle}" FontWeight="Light" VerticalAlignment="Center" />
-            <ComboBox x:Name="FilterCombo"
-                Width="160"
-                SelectedIndex="0"
-                VerticalAlignment="Center">
-                <ComboBoxItem Content="All" />
-                <ComboBoxItem Content="Unread" />
-                <ComboBoxItem Content="Read" />
-                <ComboBoxItem Content="Offline" />
-            </ComboBox>
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Spacing="8" Margin="0,0,0,24">
+            <TextBlock Text="Reading List" Style="{StaticResource DisplaySmallTextStyle}" FontWeight="Light" />
+            <TextBlock Text="Save articles to read later" Style="{StaticResource BodyMediumTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
         </StackPanel>
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <ItemsControl ItemsSource="{Binding ReadingList, Mode=OneWay}">
+        <!-- Toolbar -->
+        <Border Grid.Row="1" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,16">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="12">
+                <FontIcon Glyph="\uE721" FontSize="18" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                <AutoSuggestBox x:Name="SearchBox" Grid.Column="1" PlaceholderText="Search reading list..." Style="{StaticResource SafariAutoSuggestBoxStyle}" VerticalAlignment="Center" MaxWidth="400"
+                    TextChanged="OnSearchTextChanged" />
+                <ComboBox x:Name="FilterCombo" Grid.Column="2" Width="140" VerticalAlignment="Center" SelectionChanged="OnFilterChanged" PlaceholderText="All">
+                    <ComboBoxItem Content="Unread" Tag="unread" />
+                    <ComboBoxItem Content="Read" Tag="read" />
+                    <ComboBoxItem Content="All" Tag="all" IsSelected="True" />
+                </ComboBox>
+                <Button Grid.Column="3" Style="{StaticResource SecondaryButtonStyle}" Content="Add Current Page" Click="OnAddCurrentPageClick" Padding="12,8" />
+                <Button Grid.Column="4" Style="{StaticResource PrimaryButtonStyle}" Content="Save All Offline" Click="OnSaveAllOfflineClick" Padding="12,8" />
+            </Grid>
+        </Border>
+
+        <!-- Reading List Grid -->
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="ReadingListGrid" ItemsSource="{Binding ReadingList, Mode=OneWay}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="3" ItemWidth="380" ItemHeight="200" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:SidebarViewModel+ReadingListItem">
-                        <Border Background="{ThemeResource SurfaceBrush}"
-                            BorderBrush="{ThemeResource OutlineBrush}"
-                            BorderThickness="1"
-                            CornerRadius="12"
-                            Padding="16"
-                            Margin="0,0,0,12"
-                            Effect="{StaticResource Elevation1Shadow}"
-                            Tapped="OnReadingListItemTapped"
-                            Tag="{x:Bind}">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
-                                <Border Width="80" Height="80"
-                                    Background="{ThemeResource SurfaceVariantBrush}"
-                                    CornerRadius="8">
-                                    <Image Source="{x:Bind Item.PreviewImage, Converter={StaticResource ByteArrayToImageSourceConverter}, Mode=OneWay}"
-                                        Stretch="UniformToFill"
-                                        Visibility="{x:Bind Item.PreviewImage, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
-                                    <FontIcon Glyph="\uE70C"
-                                        FontSize="32"
-                                        Foreground="{ThemeResource OnSurfaceVariantBrush}"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"
-                                        Visibility="{x:Bind Item.PreviewImage, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}" />
-                                </Border>
-
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="{x:Bind Item.Title}" Style="{StaticResource BodyMediumTextStyle}" TextTrimming="CharacterEllipsis" MaxLines="2" />
-                                    <TextBlock Text="{x:Bind Item.Author}" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" Visibility="{x:Bind Item.Author, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
-                                    <TextBlock Text="{x:Bind Item.Url, Converter={StaticResource UrlToDomainConverter}, Mode=OneWay}" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" />
-                                    <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,8,0,0">
-                                        <TextBlock Text="{x:Bind Item.EstimatedReadingTimeMinutes, Converter={StaticResource ReadingTimeConverter}, Mode=OneWay}" Style="{StaticResource LabelSmallTextStyle}" Foreground="{ThemeResource PrimaryBrush}" />
-                                        <TextBlock Text="{x:Bind Item.DateAdded, Converter={StaticResource DateTimeToRelativeStringConverter}, Mode=OneWay}" Style="{StaticResource LabelSmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                                        <TextBlock Text="{x:Bind Item.WordCount, Converter={StaticResource WordCountConverter}, Mode=OneWay}" Style="{StaticResource LabelSmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" Visibility="{x:Bind Item.WordCount, Converter={StaticResource IntToVisibilityConverter}, Mode=OneWay}" />
-                                    </StackPanel>
-                                </StackPanel>
-
-                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                    <CheckBox IsChecked="{x:Bind IsRead, Mode=TwoWay}" Style="{StaticResource SafariCheckBoxStyle}" VerticalAlignment="Center" />
-                                    <Button Style="{StaticResource ToolbarButtonStyle}" Padding="8" ToolTipService.ToolTip="Save offline" Click="OnSaveOfflineClick" Tag="{x:Bind}" Visibility="{x:Bind IsRead, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
-                                        <FontIcon Glyph="\uE7BF" FontSize="14" />
-                                    </Button>
-                                    <Button Style="{StaticResource ToolbarButtonStyle}" Padding="8" ToolTipService.ToolTip="Delete" Click="OnDeleteReadingListClick" Tag="{x:Bind}">
-                                        <FontIcon Glyph="\uE74D" FontSize="12" />
-                                    </Button>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
+                    <DataTemplate>
+                        <ReadingListItemControl DataContext="{Binding}" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

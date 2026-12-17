@@ -1,73 +1,143 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using Compass.ViewModels;
+using Compass.Models;
 
 namespace Compass.Views.Pages;
 
 public sealed partial class BookmarksPage : Page
 {
+    private BookmarkFolder? _selectedFolder;
+
     public BookmarksPage()
     {
         InitializeComponent();
+        Loaded += OnLoaded;
     }
 
-    private void OnAddBookmarkClick(object sender, RoutedEventArgs e)
+    private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        // Show add bookmark dialog
+        // Initialize
+    }
+
+    private void OnSearchTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+    {
+        // Filter bookmarks
     }
 
     private void OnImportClick(object sender, RoutedEventArgs e)
     {
-        // Show file picker for import
+        // Import bookmarks from HTML
     }
 
     private void OnExportClick(object sender, RoutedEventArgs e)
     {
-        // Show file picker for export
+        // Export bookmarks to HTML
     }
 
-    private void OnAddBookmarkToFolderClick(object sender, RoutedEventArgs e)
+    private void OnNewFolderClick(object sender, RoutedEventArgs e)
     {
-        // Show add bookmark to specific folder dialog
+        // Create new top-level folder
     }
 
-    private void OnBookmarkItemTapped(object sender, TappedRoutedEventArgs e)
+    private void OnAddBookmarkClick(object sender, RoutedEventArgs e)
     {
-        if (sender is Border border && border.Tag is SidebarViewModel.BookmarkItem item)
+        if (_selectedFolder != null)
+        {
+            // Show add bookmark dialog
+        }
+    }
+
+    private void OnNewSubFolderClick(object sender, RoutedEventArgs e)
+    {
+        if (_selectedFolder != null)
+        {
+            // Create subfolder
+        }
+    }
+
+    private void OnEditFolderClick(object sender, RoutedEventArgs e)
+    {
+        // Edit folder
+    }
+
+    private void OnDeleteFolderClick(object sender, RoutedEventArgs e)
+    {
+        // Delete folder
+    }
+
+    private void OnOpenBookmarkClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is Bookmark bookmark)
         {
             var mainWindow = App.MainWindow;
-            if (mainWindow?.DataContext is MainViewModel mainVm)
+            if (mainWindow?.DataContext is MainViewModel vm)
             {
-                mainVm.TabManager.CreateTab(item.Bookmark.Url);
+                vm.TabManager.CreateTab(bookmark.Url);
             }
         }
     }
 
     private void OnEditBookmarkClick(object sender, RoutedEventArgs e)
     {
-        // Show edit bookmark dialog
+        // Edit bookmark
     }
 
     private void OnDeleteBookmarkClick(object sender, RoutedEventArgs e)
     {
         // Delete bookmark
     }
-}
 
-// Converters
-namespace Compass.Converters
-{
-    public class BoolToFavoritesIconConverter : IValueConverter
+    private void OnOpenBookmarkFlyoutClick(object sender, RoutedEventArgs e)
     {
-        public object Convert(object value, Type targetType, object parameter, string language)
+        if (sender is MenuFlyoutItem item && item.Tag is Bookmark bookmark)
         {
-            return value is true ? "\uE734" : "\uE8A4"; // Star vs Folder
+            var mainWindow = App.MainWindow;
+            if (mainWindow?.DataContext is MainViewModel vm)
+            {
+                vm.TabManager.CreateTab(bookmark.Url);
+            }
         }
+    }
 
-        public object ConvertBack(object value, Type targetType, object parameter, string language)
+    private void OnOpenInNewTabFlyoutClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuFlyoutItem item && item.Tag is Bookmark bookmark)
         {
-            throw new NotImplementedException();
+            var mainWindow = App.MainWindow;
+            if (mainWindow?.DataContext is MainViewModel vm)
+            {
+                vm.TabManager.CreateTab(bookmark.Url);
+            }
         }
+    }
+
+    private void OnOpenInPrivateFlyoutClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuFlyoutItem item && item.Tag is Bookmark bookmark)
+        {
+            var browserService = (App.Current as App)?.Services.GetService<IBrowserService>();
+            browserService?.CreateNewWindow(bookmark.Url, true);
+        }
+    }
+
+    private void OnEditBookmarkFlyoutClick(object sender, RoutedEventArgs e)
+    {
+        // Edit bookmark
+    }
+
+    private void OnCopyLinkFlyoutClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuFlyoutItem item && item.Tag is Bookmark bookmark)
+        {
+            var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+            package.SetText(bookmark.Url);
+            Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+        }
+    }
+
+    private void OnDeleteBookmarkFlyoutClick(object sender, RoutedEventArgs e)
+    {
+        // Delete bookmark
     }
 }

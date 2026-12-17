@@ -1,30 +1,47 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.Extensions.Logging;
 using Compass.Core;
-using Compass.Models;
 
 namespace Compass.Services;
 
-public sealed partial class NotificationService : ObservableObject, INotificationService
+public sealed class NotificationService : INotificationService
 {
+    private readonly ILogger<NotificationService> _logger;
     private readonly ObservableCollection<ToastNotification> _toasts = new();
-    private const int MaxToasts = 60;
+
+    public event EventHandler? ToastsChanged;
 
     public IReadOnlyList<ToastNotification> Toasts => _toasts;
 
+    public NotificationService(ILogger<NotificationService> logger)
+    {
+        _logger = logger;
+    }
+
     public void ShowToast(ToastNotification toast)
     {
-        if (_toasts.Count >= MaxToasts)
-        {
-            _toasts.RemoveAt(0);
-        }
-        _toasts.Add(toast);
+        toast.Id = Guid.NewGuid();
+        toast.CreatedAt = DateTime.UtcNow;
         
+        _toasts.Insert(0, toast);
+        ToastsChanged?.Invoke(this, EventArgs.Empty);
+
         // Auto-dismiss after duration
         if (toast.Duration > TimeSpan.Zero)
         {
-            _ = Task.Delay(toast.Duration).ContinueWith(_ => DismissToast(toast.Id));
+            _ = Task.Delay(toast.Duration).ContinueWith(_ => 
+            {
+                if (_toasts.Contains(toast))
+                {
+                    DismissToast(toast.Id);
+                }
+            });
+        }
+
+        // Limit to 10 toasts
+        while (_toasts.Count > 10)
+        {
+            _toasts.RemoveAt(_toasts.Count - 1);
         }
     }
 
@@ -32,13 +49,13 @@ public sealed partial class NotificationService : ObservableObject, INotificatio
     {
         var toast = new ToastNotification
         {
-            Id = Guid.NewGuid(),
-            Title = "Action",
+            Title = "Action Completed",
             Message = message,
-            Type = ToastType.Undo,
-            Duration = duration ?? TimeSpan.FromSeconds(5),
+            Type = ToastType.Info,
+            Icon = "\uE7A6",
+            ActionText = "Undo",
             Action = undoAction,
-            ActionLabel = "Undo"
+            Duration = duration ?? TimeSpan.FromSeconds(5)
         };
         ShowToast(toast);
     }
@@ -49,27 +66,42 @@ public sealed partial class NotificationService : ObservableObject, INotificatio
         if (toast != null)
         {
             _toasts.Remove(toast);
+            ToastsChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
     public void ClearAllToasts()
     {
         _toasts.Clear();
+        ToastsChanged?.Invoke(this, EventArgs.Empty);
     }
 }
 
-public partial class ToastNotification : ObservableObject
+public sealed class ToastNotification
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Message { get; set; } = string.Empty;
     public ToastType Type { get; set; } = ToastType.Info;
-    public TimeSpan Duration { get; set; } = TimeSpan.FromSeconds(4);
-    public string? Icon { get; set; }
-    public string? ActionLabel { get; set; }
+    public string Icon { get; set; } = "\uE72E";
+    public string? ActionText { get; set; }
     public Action? Action { get; set; }
-    public bool IsDismissible { get; set; } = true;
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public TimeSpan Duration { get; set; } = TimeSpan.FromSeconds(4);
+    public DateTime CreatedAt { get; set; }
+    public double Progress { get; set; }
+    public bool ShowProgress { get; set; }
+    public Microsoft.UI.Xaml.Media.Brush? IconBackground { get; set; }
+    public Microsoft.UI.Xaml.Media.Brush? IconForeground { get; set; }
+
+    public Microsoft.UI.Xaml.Media.Brush ResolvedIconBackground => Type switch
+    {
+        ToastType.Success => new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Green),
+        ToastType.Error => new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Red),
+        ToastType.Warning => new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Orange),
+        _ => new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Blue)
+    };
+
+    public Microsoft.UI.Xaml.Media.Brush ResolvedIconForeground => new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White);
 }
 
 public enum ToastType
@@ -77,8 +109,5 @@ public enum ToastType
     Info,
     Success,
     Warning,
-    Error,
-    Undo,
-    Download,
-    Permission
+    Error
 }

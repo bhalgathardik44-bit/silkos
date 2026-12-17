@@ -56,14 +56,15 @@ public sealed partial class MainViewModel : ObservableObject
         TabOverviewViewModel = tabOverviewViewModel;
         SettingsViewModel = settingsViewModel;
 
-        // Bind settings
         _settings.SettingChanged += OnSettingChanged;
-        UpdateFromSettings();
-
-        // Initialize tab manager events
         _tabManager.ActiveTabChanged += OnActiveTabChanged;
         _tabManager.TabAdded += OnTabAdded;
         _tabManager.TabRemoved += OnTabRemoved;
+        _downloadService.DownloadStarted += OnDownloadStarted;
+        _downloadService.DownloadCompleted += OnDownloadCompleted;
+        _downloadService.DownloadFailed += OnDownloadFailed;
+
+        UpdateFromSettings();
     }
 
     public ToolbarViewModel ToolbarViewModel { get; }
@@ -99,12 +100,9 @@ public sealed partial class MainViewModel : ObservableObject
         SidebarViewModel.Initialize(sidebar);
         ToolbarViewModel.Initialize(toolbar);
         SmartSearchViewModel.Initialize();
-        
-        // Create initial tab if none exist
-        if (!_tabManager.Tabs.Any())
-        {
-            _tabManager.CreateTab("compass:start");
-        }
+
+        // Restore session or create initial tab
+        _ = RestoreOrCreateInitialTabAsync();
     }
 
     public void InitializeForUrl(string url, bool isPrivate)
@@ -115,12 +113,37 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    private async Task RestoreOrCreateInitialTabAsync()
+    {
+        await Task.Delay(100); // Let UI initialize
+        
+        if (_tabManager is TabManager tm)
+        {
+            await tm.RestoreSessionAsync();
+        }
+
+        // If no tabs restored, create start page
+        if (!_tabManager.Tabs.Any())
+        {
+            _tabManager.CreateTab("compass:start");
+        }
+    }
+
     public void Shutdown()
     {
         _tabManager.ActiveTabChanged -= OnActiveTabChanged;
         _tabManager.TabAdded -= OnTabAdded;
         _tabManager.TabRemoved -= OnTabRemoved;
         _settings.SettingChanged -= OnSettingChanged;
+        _downloadService.DownloadStarted -= OnDownloadStarted;
+        _downloadService.DownloadCompleted -= OnDownloadCompleted;
+        _downloadService.DownloadFailed -= OnDownloadFailed;
+
+        if (_tabManager is TabManager tm)
+        {
+            tm.Shutdown();
+        }
+
         _motionService.StopAllAnimations();
     }
 
@@ -158,6 +181,35 @@ public sealed partial class MainViewModel : ObservableObject
     private void OnTabRemoved(object? sender, TabEventArgs e)
     {
         TabStripViewModel.RemoveTab(e.Tab);
+    }
+
+    private void OnDownloadStarted(object? sender, DownloadEventArgs e)
+    {
+        ToolbarViewModel.UpdateDownloadState(_downloadService.ActiveDownloads.Count, true);
+    }
+
+    private void OnDownloadCompleted(object? sender, DownloadEventArgs e)
+    {
+        ToolbarViewModel.UpdateDownloadState(_downloadService.ActiveDownloads.Count, _downloadService.ActiveDownloads.Count > 0);
+        _notificationService.ShowToast(new NotificationService.ToastNotification
+        {
+            Title = "Download Complete",
+            Message = e.Download.FileName,
+            Type = NotificationService.ToastType.Success,
+            Icon = "\uE73E"
+        });
+    }
+
+    private void OnDownloadFailed(object? sender, DownloadEventArgs e)
+    {
+        ToolbarViewModel.UpdateDownloadState(_downloadService.ActiveDownloads.Count, _downloadService.ActiveDownloads.Count > 0);
+        _notificationService.ShowToast(new NotificationService.ToastNotification
+        {
+            Title = "Download Failed",
+            Message = $"{e.Download.FileName}: {e.Download.ErrorMessage}",
+            Type = NotificationService.ToastType.Error,
+            Icon = "\uE783"
+        });
     }
 
     public void AdjustSidebarWidth(double delta)

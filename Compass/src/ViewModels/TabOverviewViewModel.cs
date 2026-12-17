@@ -3,6 +3,8 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Compass.Core;
 using Compass.Models;
 using Compass.Services;
@@ -13,44 +15,44 @@ public sealed partial class TabOverviewViewModel : ObservableObject
 {
     private readonly ILogger<TabOverviewViewModel> _logger;
     private readonly ITabManager _tabManager;
-    private readonly IProfileManager _profileManager;
+    private readonly ITabGroupService _tabGroupService;
+    private readonly IMotionService _motionService;
+    private readonly INotificationService _notificationService;
+    private bool _isOpen = false;
 
     public TabOverviewViewModel(
         ILogger<TabOverviewViewModel> logger,
         ITabManager tabManager,
-        IProfileManager profileManager)
+        ITabGroupService tabGroupService,
+        IMotionService motionService,
+        INotificationService notificationService)
     {
         _logger = logger;
         _tabManager = tabManager;
-        _profileManager = profileManager;
+        _tabGroupService = tabGroupService;
+        _motionService = motionService;
+        _notificationService = notificationService;
+
+        _tabManager.TabAdded += (s, e) => UpdateTabs();
+        _tabManager.TabRemoved += (s, e) => UpdateTabs();
+        _tabManager.ActiveTabChanged += (s, e) => UpdateTabs();
+        _tabGroupService.GroupAdded += (s, e) => UpdateTabs();
+        _tabGroupService.GroupRemoved += (s, e) => UpdateTabs();
+        _tabGroupService.GroupUpdated += (s, e) => UpdateTabs();
     }
 
     [ObservableProperty]
     public partial bool IsOpen { get; set; }
 
     [ObservableProperty]
-    public partial ObservableCollection<TabGroupOverview> TabGroups { get; set; } = new();
+    public partial ObservableCollection<TabOverviewGroup> Groups { get; set; } = new();
 
     [ObservableProperty]
-    public partial string SearchQuery { get; set; } = string.Empty;
+    public partial Tab? HoveredTab { get; set; }
 
-    [ObservableProperty]
-    public partial bool IsSearching { get; set; }
-
-    public partial class TabGroupOverview : ObservableObject
+    public void Initialize()
     {
-        public TabGroup Group { get; set; } = null!;
-        public ObservableCollection<TabThumbnail> Tabs { get; set; } = new();
-        public bool IsExpanded { get; set; } = true;
-    }
-
-    public partial class TabThumbnail : ObservableObject
-    {
-        public Tab Tab { get; set; } = null!;
-        public byte[]? Thumbnail { get; set; }
-        public bool IsHovered { get; set; }
-        public bool IsDragging { get; set; }
-        public double Rotation { get; set; }
+        UpdateTabs();
     }
 
     public void Toggle()
@@ -58,85 +60,182 @@ public sealed partial class TabOverviewViewModel : ObservableObject
         IsOpen = !IsOpen;
         if (IsOpen)
         {
-            LoadTabs();
+            UpdateTabs();
+            _motionService?.CreateSpring(new SpringConfig { Stiffness = 280, Damping = 30, Mass = 1 });
         }
     }
 
     public void Close()
     {
         IsOpen = false;
-        SearchQuery = string.Empty;
     }
 
-    private void LoadTabs()
+    private void UpdateTabs()
     {
-        TabGroups.Clear();
-        
-        var profile = _profileManager.ActiveProfile;
-        if (profile == null) return;
+        var groups = new List<TabOverviewGroup>();
 
-        foreach (var group in profile.TabGroups.OrderBy(g => g.Order))
+        // Get all tab groups
+        var tabGroups = _tabGroupService.Groups.OrderBy(g => g.Order).ToList();
+
+        // Create a group for each tab group
+        foreach (var tabGroup in tabGroups)
         {
-            var groupOverview = new TabGroupOverview
-            {
-                Group = group,
-                IsExpanded = !group.IsCollapsed
-            };
+            var tabsInGroup = _tabManager.Tabs
+                .Where(t => t.GroupId == tabGroup.Id)
+                .OrderBy(t => t.Index)
+                .Select(t => new TabOverviewItem(t))
+                .ToList();
 
-            foreach (var tab in group.Tabs.OrderBy(t => t.Index))
+            if (tabsInGroup.Count > 0)
             {
-                groupOverview.Tabs.Add(new TabThumbnail
+                groups.Add(new TabOverviewGroup
                 {
-                    Tab = tab
-                    // Thumbnail would be captured from WebView2
+                    Group = tabGroup,
+                    Tabs = new ObservableCollection<TabOverviewItem>(tabsInGroup),
+                    IsCollapsed = tabGroup.IsCollapsed
                 });
             }
+        }
 
-            TabGroups.Add(groupOverview);
+        // Add ungrouped tabs
+        var ungroupedTabs = _tabManager.Tabs
+            .Where(t => t.GroupId == null)
+            .OrderBy(t => t.Index)
+            .Select(t => new TabOverviewItem(t))
+            .ToList();
+
+        if (ungroupedTabs.Count > 0)
+        {
+            groups.Insert(0, new TabOverviewGroup
+            {
+                Group = null,
+                Tabs = new ObservableCollection<TabOverviewItem>(ungroupedTabs),
+                IsCollapsed = false
+            });
+        }
+
+        Groups.Clear();
+        foreach (var g in groups)
+        {
+            Groups.Add(g);
         }
     }
 
-    partial void OnSearchQueryChanged(string value)
+    [RelayCommand]
+    private void ActivateTab(TabOverviewItem item)
     {
-        // Filter tabs locally
-        IsSearching = !string.IsNullOrWhiteSpace(value);
+        if (item?.Tab != null)
+        {
+            _tabManager.ActivateTab(item.Tab);
+            Close();
+        }
     }
 
     [RelayCommand]
-    private void ActivateTab(TabThumbnail thumbnail)
+    private void CloseTab(TabOverviewItem item)
     {
-        _tabManager.ActivateTab(thumbnail.Tab);
+        if (item?.Tab != null)
+        {
+            _tabManager.CloseTab(item.Tab);
+        }
+    }
+
+    [RelayCommand]
+    private void CloseGroup(TabOverviewGroup group)
+    {
+        if (group?.Group != null)
+        {
+            var tabsToClose = group.Tabs.Select(t => t.Tab).ToList();
+            foreach (var tab in tabsToClose)
+            {
+                _tabManager.CloseTab(tab);
+            }
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleGroupCollapse(TabOverviewGroup group)
+    {
+        if (group?.Group != null)
+        {
+            group.Group.IsCollapsed = !group.Group.IsCollapsed;
+            group.IsCollapsed = group.Group.IsCollapsed;
+            _tabGroupService.UpdateGroup(group.Group);
+        }
+    }
+
+    [RelayCommand]
+    private void NewTabInGroup(TabOverviewGroup group)
+    {
+        _tabManager.CreateTab("compass:start", false, group.Group);
         Close();
     }
 
     [RelayCommand]
-    private void CloseTab(TabThumbnail thumbnail)
+    private void PinTab(TabOverviewItem item)
     {
-        _tabManager.CloseTab(thumbnail.Tab);
+        if (item?.Tab != null)
+        {
+            if (item.Tab.IsPinned)
+                _tabManager.UnpinTab(item.Tab);
+            else
+                _tabManager.PinTab(item.Tab);
+        }
     }
 
     [RelayCommand]
-    private void ToggleGroupExpansion(TabGroupOverview group)
+    private void ReopenClosedTab()
     {
-        group.IsExpanded = !group.IsExpanded;
-        group.Group.IsCollapsed = !group.IsExpanded;
+        _tabManager.ReopenClosedTab();
     }
 
     [RelayCommand]
-    private void NewTabInGroup(TabGroupOverview group)
+    private void CreateNewGroup()
     {
-        _tabManager.CreateTab("compass:start", group.Group);
+        _tabGroupService.CreateGroup("New Group");
+    }
+}
+
+public partial class TabOverviewGroup : ObservableObject
+{
+    public TabGroup? Group { get; set; }
+    public ObservableCollection<TabOverviewItem> Tabs { get; set; } = new();
+    
+    [ObservableProperty]
+    public partial bool IsCollapsed { get; set; }
+
+    public string DisplayName => Group?.Name ?? "Ungrouped";
+    public string? Color => Group?.Color;
+    public int TabCount => Tabs.Count;
+}
+
+public partial class TabOverviewItem : ObservableObject
+{
+    public Tab Tab { get; }
+
+    public TabOverviewItem(Tab tab)
+    {
+        Tab = tab;
+        tab.PropertyChanged += OnTabPropertyChanged;
     }
 
-    [RelayCommand]
-    private void NewTabGroup()
-    {
-        // Create new tab group
-    }
+    public string Title => Tab.Title;
+    public string? Url => Tab.Url;
+    public bool IsActive => Tab.IsActive;
+    public bool IsPinned => Tab.IsPinned;
+    public bool IsLoading => Tab.IsLoading;
+    public double LoadProgress => Tab.LoadProgress;
+    public bool HasAudio => Tab.HasAudio;
+    public bool IsMuted => Tab.IsMuted;
+    public byte[]? FaviconData => Tab.FaviconData;
 
-    [RelayCommand]
-    private void CloseTabGroup(TabGroupOverview group)
+    private void OnTabPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        // Close all tabs in group and remove group
+        if (e.PropertyName is nameof(Tab.Title) or nameof(Tab.Url) or nameof(Tab.IsActive) 
+            or nameof(Tab.IsPinned) or nameof(Tab.IsLoading) or nameof(Tab.LoadProgress)
+            or nameof(Tab.HasAudio) or nameof(Tab.IsMuted) or nameof(Tab.FaviconData))
+        {
+            OnPropertyChanged(e.PropertyName);
+        }
     }
 }

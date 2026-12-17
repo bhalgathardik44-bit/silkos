@@ -1,17 +1,14 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
 using Compass.ViewModels;
-using Compass.Converters;
+using Compass.Models;
 
 namespace Compass.Controls;
 
 public sealed partial class UnifiedToolbar : UserControl
 {
     public ToolbarViewModel ViewModel { get; set; } = null!;
-    public TabStripViewModel TabStripViewModel { get; set; } = null!;
-    public SmartSearchViewModel SmartSearchViewModel { get; set; } = null!;
 
     public UnifiedToolbar()
     {
@@ -24,142 +21,133 @@ public sealed partial class UnifiedToolbar : UserControl
         if (DataContext is ToolbarViewModel vm)
         {
             ViewModel = vm;
+            ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         }
     }
 
-    private void OnSmartSearchGotFocus(object sender, RoutedEventArgs e)
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        SmartSearchViewModel.IsFocused = true;
-    }
-
-    private void OnSmartSearchLostFocus(object sender, RoutedEventArgs e)
-    {
-        // Delay to allow suggestion clicks
-        _ = Task.Delay(200).ContinueWith(_ =>
+        if (e.PropertyName == nameof(ToolbarViewModel.ToolbarLayout))
         {
-            DispatcherQueue.TryEnqueue(() => SmartSearchViewModel.IsFocused = false);
-        });
-    }
-
-    private void OnSmartSearchTextChanged(object sender, TextChangedEventArgs e)
-    {
-        // Query binding handles this
-    }
-
-    private void OnSmartSearchKeyDown(object sender, KeyRoutedEventArgs e)
-    {
-        if (e.Key == Windows.System.VirtualKey.Enter)
-        {
-            SmartSearchViewModel.SubmitQueryCommand.Execute(null);
-            e.Handled = true;
+            UpdateLayoutState();
         }
-        else if (e.Key == Windows.System.VirtualKey.Escape)
+        else if (e.PropertyName == nameof(ToolbarViewModel.ShowFavoritesBar))
         {
-            SmartSearchViewModel.IsFocused = false;
-            SmartSearchBox.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
-            e.Handled = true;
-        }
-        else if (e.Key == Windows.System.VirtualKey.Down && SmartSearchViewModel.ShowSuggestions)
-        {
-            // Focus suggestions list
-            e.Handled = true;
+            UpdateFavoritesBarVisibility();
         }
     }
 
-    private void OnSuggestionItemClick(object sender, ItemClickEventArgs e)
+    public void Initialize(UnifiedToolbar toolbar)
     {
-        if (e.ClickedItem is SmartSearchViewModel.SearchSuggestion suggestion)
+        UpdateLayoutState();
+        UpdateFavoritesBarVisibility();
+    }
+
+    private void UpdateLayoutState()
+    {
+        var state = ViewModel.ToolbarLayout == ToolbarLayout.Separate ? "Separate" : "Unified";
+        VisualStateManager.GoToState(this, state, true);
+    }
+
+    private void UpdateFavoritesBarVisibility()
+    {
+        FavoritesBar.Visibility = ViewModel.ShowFavoritesBar ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnUrlInputGotFocus(object sender, RoutedEventArgs e)
+    {
+        ViewModel.SmartSearchViewModel.FocusCommand.Execute(null);
+    }
+
+    private void OnUrlInputLostFocus(object sender, RoutedEventArgs e)
+    {
+        ViewModel.SmartSearchViewModel.BlurCommand.Execute(null);
+    }
+
+    private void OnUrlInputQuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
+    {
+        if (args.ChosenSuggestion is SmartSearchViewModel.SearchSuggestion suggestion)
         {
-            suggestion.Action?.Invoke();
-            SmartSearchViewModel.ShowSuggestions = false;
-            SmartSearchViewModel.IsFocused = false;
+            ViewModel.SmartSearchViewModel.SelectSuggestionCommand.Execute(suggestion);
+        }
+        else
+        {
+            ViewModel.SmartSearchViewModel.SubmitQueryCommand.Execute(null);
         }
     }
 
-    private void OnOverflowClick(object sender, RoutedEventArgs e)
+    private void OnUrlInputSuggestionChosen(AutoSuggestBox sender, AutoSuggestBoxSuggestionChosenEventArgs args)
     {
-        var menu = new MenuFlyout();
-        
-        // Add menu items
-        var items = new[]
+        if (args.SelectedItem is SmartSearchViewModel.SearchSuggestion suggestion)
         {
-            ("New Window", "\uE710", null),
-            ("New Private Window", "\uE727", null),
-            ("History", "\uE81C", null),
-            ("Bookmarks", "\uE8A4", null),
-            ("Reading List", "\uE70C", null),
-            ("Downloads", "\uE896", null),
-            ("Print", "\uE748", null),
-            ("Find", "\uE721", null),
-            ("Settings", "\uE713", null),
-        };
-
-        foreach (var (text, icon, shortcut) in items)
-        {
-            var item = new MenuFlyoutItem
-            {
-                Text = text,
-                Icon = new FontIcon { Glyph = icon, FontSize = 16 }
-            };
-            menu.Items.Add(item);
+            ViewModel.SmartSearchViewModel.SelectSuggestionCommand.Execute(suggestion);
         }
+    }
 
-        menu.ShowAt(OverflowButton);
+    private void OnUrlInputTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+    {
+        if (args.Reason == AutoSuggestionBoxTextChangeReason.UserInput)
+        {
+            ViewModel.SmartSearchViewModel.Query = sender.Text;
+        }
+    }
+
+    private void OnSearchInputGotFocus(object sender, RoutedEventArgs e)
+    {
+        ViewModel.SmartSearchViewModel.FocusCommand.Execute(null);
+    }
+
+    private void OnSearchInputLostFocus(object sender, RoutedEventArgs e)
+    {
+        ViewModel.SmartSearchViewModel.BlurCommand.Execute(null);
+    }
+
+    private void OnSearchInputQuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
+    {
+        if (args.ChosenSuggestion is SmartSearchViewModel.SearchSuggestion suggestion)
+        {
+            ViewModel.SmartSearchViewModel.SelectSuggestionCommand.Execute(suggestion);
+        }
+        else
+        {
+            ViewModel.SmartSearchViewModel.SubmitQueryCommand.Execute(null);
+        }
+    }
+
+    private void OnSearchInputSuggestionChosen(AutoSuggestBox sender, AutoSuggestBoxSuggestionChosenEventArgs args)
+    {
+        if (args.SelectedItem is SmartSearchViewModel.SearchSuggestion suggestion)
+        {
+            ViewModel.SmartSearchViewModel.SelectSuggestionCommand.Execute(suggestion);
+        }
+    }
+
+    private void OnSearchInputTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+    {
+        if (args.Reason == AutoSuggestionBoxTextChangeReason.UserInput)
+        {
+            ViewModel.SmartSearchViewModel.Query = sender.Text;
+        }
+    }
+
+    private void OnFavoriteBarClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is Bookmark bookmark)
+        {
+            ViewModel.TabManager.CreateTab(bookmark.Url);
+        }
     }
 }
 
-// Additional converters needed
+// Converters for Toolbar
 namespace Compass.Converters
 {
-    public class ReloadStopIconConverter : IValueConverter
+    public class IsSearchEngineConverter : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, string language)
         {
-            return value is true ? "\uE72C" : "\uE72C"; // Reload/Stop - same icon, different state
+            return value is SmartSearchViewModel.SuggestionType.SearchEngine;
         }
-
-        public object ConvertBack(object value, Type targetType, object parameter, string language)
-        {
-            throw new NotImplementedException();
-        }
-    }
-
-    public class ReloadStopTooltipConverter : IValueConverter
-    {
-        public object Convert(object value, Type targetType, object parameter, string language)
-        {
-            return value is true ? "Stop (Esc)" : "Reload (Ctrl+R)";
-        }
-
-        public object ConvertBack(object value, Type targetType, object parameter, string language)
-        {
-            throw new NotImplementedException();
-        }
-    }
-
-    public class SuggestionTypeToStringConverter : IValueConverter
-    {
-        public object Convert(object value, Type targetType, object parameter, string language)
-        {
-            return value?.ToString() ?? string.Empty;
-        }
-
-        public object ConvertBack(object value, Type targetType, object parameter, string language)
-        {
-            throw new NotImplementedException();
-        }
-    }
-
-    public class IntToVisibilityConverter : IValueConverter
-    {
-        public object Convert(object value, Type targetType, object parameter, string language)
-        {
-            return value is int i && i > 0 ? Visibility.Visible : Visibility.Collapsed;
-        }
-
-        public object ConvertBack(object value, Type targetType, object parameter, string language)
-        {
-            throw new NotImplementedException();
-        }
+        public object ConvertBack(object value, Type targetType, object parameter, string language) => throw new NotImplementedException();
     }
 }

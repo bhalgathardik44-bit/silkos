@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Microsoft.Web.WebView2.Core;
 using Compass.Core;
@@ -18,7 +20,10 @@ public sealed class TabManager : ITabManager, INotifyPropertyChanged
     private readonly ObservableCollection<Tab> _tabs = new();
     private readonly List<ClosedTabInfo> _recentlyClosed = new();
     private readonly SemaphoreSlim _suspendLock = new(1, 1);
+    private readonly Dictionary<long, CoreWebView2Controller> _controllers = new();
     private Timer? _suspendTimer;
+    private Timer? _sessionSaveTimer;
+    private long _nextTabId = 1;
 
     public event EventHandler<TabChangedEventArgs>? ActiveTabChanged;
     public event EventHandler<TabEventArgs>? TabAdded;
@@ -38,15 +43,14 @@ public sealed class TabManager : ITabManager, INotifyPropertyChanged
         _profileManager = profileManager;
         _settings = settings;
 
-        // Initialize WebView2 environments
         InitializeWebViewEnvironmentsAsync().GetAwaiter().GetResult();
 
-        // Start suspend timer if enabled
         if (_settings.AutoSuspendTabs)
         {
             StartSuspendTimer();
         }
 
+        StartSessionSaveTimer();
         _settings.SettingChanged += OnSettingChanged;
     }
 
@@ -108,6 +112,12 @@ public sealed class TabManager : ITabManager, INotifyPropertyChanged
         _suspendTimer = null;
     }
 
+    private void StartSessionSaveTimer()
+    {
+        _sessionSaveTimer = new Timer(async _ => await SaveSessionAsync(), null,
+            TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+    }
+
     public Tab CreateTab(string? url = null, bool isPrivate = false, TabGroup? group = null)
     {
         var profile = _profileManager.ActiveProfile ?? throw new InvalidOperationException("No active profile");
@@ -115,6 +125,7 @@ public sealed class TabManager : ITabManager, INotifyPropertyChanged
 
         var tab = new Tab
         {
+            Id = _nextTabId++,
             ProfileId = profile.Id,
             GroupId = group?.Id,
             IsPrivate = isPrivate,
@@ -125,13 +136,12 @@ public sealed class TabManager : ITabManager, INotifyPropertyChanged
             LastAccessedAt = DateTime.UtcNow
         };
 
-        // Initialize WebView2 for this tab (done lazily when tab becomes active)
         _tabs.Add(tab);
         ReindexTabs(group?.Id);
         TabAdded?.Invoke(this, new TabEventArgs { Tab = tab });
         OnPropertyChanged(nameof(Tabs));
 
-        if (ActiveTab == null || !background)
+        if (ActiveTab == null)
         {
             ActivateTab(tab);
         }
@@ -147,14 +157,12 @@ public sealed class TabManager : ITabManager, INotifyPropertyChanged
         var index = _tabs.IndexOf(tab);
         var groupId = tab.GroupId;
 
-        // Store for undo
         _recentlyClosed.Insert(0, new ClosedTabInfo
         {
             Tab = tab,
             ClosedAt = DateTime.UtcNow,
             TabIndex = index,
-            Group = _tabs.FirstOrDefault(t => t.Id == groupId)?.GroupId != null ? 
-                new TabGroup { Id = groupId.Value } : null
+            Group = groupId.HasValue ? new TabGroup { Id = groupId.Value } : null
         });
 
         if (_recentlyClosed.Count > 10)
@@ -167,7 +175,8 @@ public sealed class TabManager : ITabManager, INotifyPropertyChanged
         TabRemoved?.Invoke(this, new TabEventArgs { Tab = tab });
         OnPropertyChanged(nameof(Tabs));
 
-        // Activate adjacent tab if closed tab was active
+        DisposeTabWebView(tab);
+
         if (wasActive)
         {
             var newActive = _tabs.ElementAtOrDefault(index) ?? _tabs.LastOrDefault();
@@ -177,8 +186,7 @@ public sealed class TabManager : ITabManager, INotifyPropertyChanged
             }
         }
 
-        // Dispose WebView2 if created
-        DisposeTabWebView(tab);
+        _ = SaveSessionAsync();
     }
 
     public void ActivateTab(Tab tab)
@@ -197,9 +205,16 @@ public sealed class TabManager : ITabManager, INotifyPropertyChanged
         tab.IsActive = true;
         tab.LastAccessedAt = DateTime.UtcNow;
 
+        if (tab.State == TabState.Suspended)
+        {
+            ResumeTab(tab);
+        }
+
         ActiveTabChanged?.Invoke(this, new TabChangedEventArgs { OldTab = oldActive, NewTab = tab });
         TabUpdated?.Invoke(this, new TabEventArgs { Tab = tab });
         OnPropertyChanged(nameof(ActiveTab));
+
+        _ = SaveSessionAsync();
     }
 
     public void MoveTab(Tab tab, int newIndex)
@@ -220,6 +235,8 @@ public sealed class TabManager : ITabManager, INotifyPropertyChanged
         groupTabs.Insert(newGroupIndex, tab);
         ReindexTabs(groupId);
         TabUpdated?.Invoke(this, new TabEventArgs { Tab = tab });
+
+        _ = SaveSessionAsync();
     }
 
     public void MoveTabToGroup(Tab tab, TabGroup group)
@@ -233,12 +250,12 @@ public sealed class TabManager : ITabManager, INotifyPropertyChanged
         ReindexTabs(oldGroupId);
         ReindexTabs(group.Id);
         TabUpdated?.Invoke(this, new TabEventArgs { Tab = tab });
+
+        _ = SaveSessionAsync();
     }
 
     public void MoveTabToNewWindow(Tab tab)
     {
-        // This would create a new window with the tab
-        // Implementation depends on WindowManager
         _logger.LogInformation("Move tab to new window: {TabId}", tab.Id);
     }
 
@@ -248,6 +265,7 @@ public sealed class TabManager : ITabManager, INotifyPropertyChanged
         tab.IsPinned = true;
         MoveTabToPinnedArea(tab);
         TabUpdated?.Invoke(this, new TabEventArgs { Tab = tab });
+        _ = SaveSessionAsync();
     }
 
     public void UnpinTab(Tab tab)
@@ -256,6 +274,7 @@ public sealed class TabManager : ITabManager, INotifyPropertyChanged
         tab.IsPinned = false;
         MoveTabToUnpinnedArea(tab);
         TabUpdated?.Invoke(this, new TabEventArgs { Tab = tab });
+        _ = SaveSessionAsync();
     }
 
     public void MuteTab(Tab tab)
@@ -289,11 +308,13 @@ public sealed class TabManager : ITabManager, INotifyPropertyChanged
         _recentlyClosed.RemoveAt(0);
 
         var tab = closedInfo.Tab;
-        tab.IsActive = false; // Will be activated by CreateTab logic
+        tab.IsActive = false;
         _tabs.Add(tab);
         ReindexTabs(tab.GroupId);
         ActivateTab(tab);
         TabAdded?.Invoke(this, new TabEventArgs { Tab = tab });
+
+        _ = SaveSessionAsync();
     }
 
     public IReadOnlyList<ClosedTabInfo> GetRecentlyClosedTabs() => _recentlyClosed.AsReadOnly();
@@ -329,16 +350,16 @@ public sealed class TabManager : ITabManager, INotifyPropertyChanged
         tab.State = TabState.Loading;
         tab.SuspendedAt = null;
         TabUpdated?.Invoke(this, new TabEventArgs { Tab = tab });
-        // WebView2 will be recreated when tab is activated
     }
 
     private async Task SuspendTabAsync(Tab tab)
     {
         try
         {
-            // Try to suspend WebView2
-            // Note: WebView2 TrySuspend is called on the CoreWebView2Controller
-            // This is a placeholder - actual implementation needs access to the controller
+            if (_controllers.TryGetValue(tab.Id, out var controller))
+            {
+                controller.TrySuspend();
+            }
             tab.State = TabState.Suspended;
             tab.SuspendedAt = DateTime.UtcNow;
             TabUpdated?.Invoke(this, new TabEventArgs { Tab = tab });
@@ -348,6 +369,16 @@ public sealed class TabManager : ITabManager, INotifyPropertyChanged
         {
             _logger.LogWarning(ex, "Failed to suspend tab {TabId}", tab.Id);
         }
+    }
+
+    public void RegisterController(Tab tab, CoreWebView2Controller controller)
+    {
+        _controllers[tab.Id] = controller;
+    }
+
+    public CoreWebView2Environment GetEnvironment(bool isPrivate)
+    {
+        return isPrivate ? _privateWebViewEnvironment : _webViewEnvironment;
     }
 
     private void MoveTabToPinnedArea(Tab tab)
@@ -387,8 +418,115 @@ public sealed class TabManager : ITabManager, INotifyPropertyChanged
 
     private void DisposeTabWebView(Tab tab)
     {
-        // Dispose WebView2 controller if exists
-        // This would be implemented with a dictionary mapping Tab to CoreWebView2Controller
+        if (_controllers.TryGetValue(tab.Id, out var controller))
+        {
+            controller.Dispose();
+            _controllers.Remove(tab.Id);
+        }
+    }
+
+    private async Task SaveSessionAsync()
+    {
+        try
+        {
+            var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            var compassDir = Path.Combine(appData, "Compass");
+            var sessionFile = Path.Combine(compassDir, "session.json");
+
+            var sessionData = new SessionData
+            {
+                Tabs = _tabs.Select(t => new SessionTab
+                {
+                    Id = t.Id,
+                    ProfileId = t.ProfileId,
+                    GroupId = t.GroupId,
+                    Index = t.Index,
+                    IsPinned = t.IsPinned,
+                    IsPrivate = t.IsPrivate,
+                    IsMuted = t.IsMuted,
+                    Url = t.Url,
+                    Title = t.Title,
+                    FaviconUrl = t.FaviconUrl,
+                    NavigationHistory = t.NavigationHistory,
+                    NavigationIndex = t.NavigationIndex
+                }).ToList(),
+                ActiveTabId = ActiveTab?.Id
+            };
+
+            var json = JsonSerializer.Serialize(sessionData, new JsonSerializerOptions { WriteIndented = true });
+            await File.WriteAllTextAsync(sessionFile, json);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to save session");
+        }
+    }
+
+    public async Task RestoreSessionAsync()
+    {
+        try
+        {
+            var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            var sessionFile = Path.Combine(appData, "Compass", "session.json");
+
+            if (!File.Exists(sessionFile)) return;
+
+            var json = await File.ReadAllTextAsync(sessionFile);
+            var sessionData = JsonSerializer.Deserialize<SessionData>(json);
+
+            if (sessionData?.Tabs == null || sessionData.Tabs.Count == 0) return;
+
+            foreach (var sessionTab in sessionData.Tabs.OrderBy(t => t.Index))
+            {
+                var tab = new Tab
+                {
+                    Id = _nextTabId++,
+                    ProfileId = sessionTab.ProfileId,
+                    GroupId = sessionTab.GroupId,
+                    Index = sessionTab.Index,
+                    IsPinned = sessionTab.IsPinned,
+                    IsPrivate = sessionTab.IsPrivate,
+                    IsMuted = sessionTab.IsMuted,
+                    Url = sessionTab.Url,
+                    Title = sessionTab.Title,
+                    FaviconUrl = sessionTab.FaviconUrl,
+                    NavigationHistory = sessionTab.NavigationHistory ?? new(),
+                    NavigationIndex = sessionTab.NavigationIndex,
+                    CreatedAt = DateTime.UtcNow,
+                    LastAccessedAt = DateTime.UtcNow,
+                    State = TabState.Loaded
+                };
+
+                _tabs.Add(tab);
+            }
+
+            ReindexTabs(null);
+
+            foreach (var tab in _tabs)
+            {
+                TabAdded?.Invoke(this, new TabEventArgs { Tab = tab });
+            }
+
+            if (sessionData.ActiveTabId.HasValue)
+            {
+                var activeTab = _tabs.FirstOrDefault(t => t.Id == sessionData.ActiveTabId.Value);
+                if (activeTab != null)
+                {
+                    ActivateTab(activeTab);
+                }
+            }
+            else if (_tabs.Count > 0)
+            {
+                ActivateTab(_tabs[0]);
+            }
+
+            OnPropertyChanged(nameof(Tabs));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to restore session, creating new tab");
+            CreateTab("compass:start");
+        }
     }
 
     private void OnPropertyChanged(string propertyName)
@@ -396,6 +534,40 @@ public sealed class TabManager : ITabManager, INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
-    // Helper property for background tab creation
-    private bool background = false;
+    public void Shutdown()
+    {
+        _suspendTimer?.Dispose();
+        _sessionSaveTimer?.Dispose();
+        _settings.SettingChanged -= OnSettingChanged;
+        
+        foreach (var controller in _controllers.Values)
+        {
+            controller.Dispose();
+        }
+        _controllers.Clear();
+
+        SaveSessionAsync().GetAwaiter().GetResult();
+    }
+}
+
+public record SessionData
+{
+    public List<SessionTab> Tabs { get; set; } = new();
+    public long? ActiveTabId { get; set; }
+}
+
+public record SessionTab
+{
+    public long Id { get; set; }
+    public long ProfileId { get; set; }
+    public long? GroupId { get; set; }
+    public int Index { get; set; }
+    public bool IsPinned { get; set; }
+    public bool IsPrivate { get; set; }
+    public bool IsMuted { get; set; }
+    public string Url { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string? FaviconUrl { get; set; }
+    public List<NavigationEntry> NavigationHistory { get; set; } = new();
+    public int NavigationIndex { get; set; } = -1;
 }

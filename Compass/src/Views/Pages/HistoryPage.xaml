@@ -11,60 +11,62 @@
 
     <Page.Resources>
         <converters:BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+        <converters:ByteArrayToImageSourceConverter x:Key="ByteArrayToImageSourceConverter" />
     </Page.Resources>
 
     <Grid Margin="24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <StackPanel Grid.Row="0" Spacing="16" Margin="0,0,0,24">
+        <StackPanel Grid.Row="0" Spacing="8" Margin="0,0,0,24">
             <TextBlock Text="History" Style="{StaticResource DisplaySmallTextStyle}" FontWeight="Light" />
-            <StackPanel Orientation="Horizontal" Spacing="12">
-                <TextBox PlaceholderText="Search history..."
-                    Style="{StaticResource SmartSearchTextBoxStyle}"
-                    MinWidth="300"
-                    MaxWidth="400" />
-                <Button Content="Clear History" Style="{StaticResource OutlineButtonStyle}" Padding="12,8" Click="OnClearHistoryClick" />
-            </StackPanel>
+            <TextBlock Text="Your browsing history" Style="{StaticResource BodyMediumTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
         </StackPanel>
 
-        <!-- History List -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <ItemsControl ItemsSource="{Binding History, Mode=OneWay}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:SidebarViewModel+HistoryGroupItem">
-                        <StackPanel Margin="0,0,0,16">
-                            <TextBlock Text="{x:Bind Date, Converter={StaticResource DateToRelativeStringConverter}, Mode=OneWay}"
-                                Style="{StaticResource TitleSmallTextStyle}"
-                                FontWeight="Medium"
-                                Foreground="{ThemeResource OnSurfaceVariantBrush}"
-                                Margin="0,0,0,8" />
+        <!-- Search/Filter Bar -->
+        <Border Grid.Row="1" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,16">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                <FontIcon Glyph="\uE721" FontSize="18" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                <AutoSuggestBox x:Name="SearchBox" Grid.Column="1" PlaceholderText="Search history..." Style="{StaticResource SafariAutoSuggestBoxStyle}" VerticalAlignment="Center"
+                    TextChanged="OnSearchTextChanged" QuerySubmitted="OnSearchQuerySubmitted" />
+                <ComboBox x:Name="FilterCombo" Grid.Column="2" Width="160" VerticalAlignment="Center" SelectionChanged="OnFilterChanged" PlaceholderText="All Time">
+                    <ComboBoxItem Content="Today" Tag="today" />
+                    <ComboBoxItem Content="Yesterday" Tag="yesterday" />
+                    <ComboBoxItem Content="Last 7 Days" Tag="week" />
+                    <ComboBoxItem Content="Last 30 Days" Tag="month" />
+                    <ComboBoxItem Content="All Time" Tag="all" IsSelected="True" />
+                </ComboBox>
+                <Button Grid.Column="3" Style="{StaticResource SecondaryButtonStyle}" Content="Clear History" Click="OnClearHistoryClick" Padding="12,8" />
+            </Grid>
+        </Border>
 
-                            <ItemsControl ItemsSource="{x:Bind Items, Mode=OneWay}">
+        <!-- History List -->
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="HistoryList" ItemsSource="{Binding HistoryGroups, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="{Binding DateLabel}" Style="{StaticResource TitleSmallTextStyle}" FontWeight="Medium" Foreground="{ThemeResource OnSurfaceVariantBrush}" Margin="4,0" />
+                            <ItemsControl ItemsSource="{Binding Entries}">
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:SidebarViewModel+HistoryItem">
-                                        <Border Background="{ThemeResource SurfaceBrush}"
-                                            BorderBrush="{ThemeResource OutlineBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="8"
-                                            Padding="12"
-                                            Margin="0,0,0,8"
-                                            Effect="{StaticResource Elevation1Shadow}"
-                                            Tapped="OnHistoryItemTapped"
-                                            Tag="{x:Bind}">
-                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                                <FontIcon Glyph="\uE81C" FontSize="18" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
-                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                    <TextBlock Text="{x:Bind Entry.Title}" Style="{StaticResource BodyMediumTextStyle}" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{x:Bind Entry.Url}" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" />
+                                    <DataTemplate x:DataType="vm:HistoryEntry">
+                                        <Button Style="{StaticResource HistoryItemStyle}" Tag="{x:Bind}" Click="OnHistoryItemClick" ToolTipService.ToolTip="{x:Bind Url}" ContextFlyout="{StaticResource HistoryItemFlyout}">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="4,8">
+                                                <Grid Width="24" Height="24" VerticalAlignment="Center" Grid.Column="0">
+                                                    <Image Source="{x:Bind FaviconUrl, Converter={StaticResource ByteArrayToImageSourceConverter}, Mode=OneWay}" Width="24" Height="24" Stretch="Uniform" Visibility="{x:Bind FaviconUrl, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                                                    <FontIcon Glyph="\uE739" FontSize="16" Foreground="{ThemeResource OnSurfaceVariantBrush}" Visibility="{x:Bind FaviconUrl, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}" />
+                                                </Grid>
+                                                <StackPanel Grid.Column="1" Spacing="4" MinWidth="0">
+                                                    <TextBlock Text="{x:Bind Title}" Style="{StaticResource BodyMediumTextStyle}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{x:Bind Url}" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
-                                                <TextBlock Grid.Column="2" Text="{x:Bind Entry.VisitTime, Converter={StaticResource DateTimeToRelativeStringConverter}, Mode=OneWay}"
-                                                    Style="{StaticResource LabelSmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="2" Text="{x:Bind VisitTime, Converter={StaticResource RelativeTimeConverter}}" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
                                             </Grid>
-                                        </Border>
+                                        </Button>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -74,4 +76,15 @@
             </ItemsControl>
         </ScrollViewer>
     </Grid>
+
+    <Page.FlyoutBase.Resources>
+        <MenuFlyout x:Key="HistoryItemFlyout">
+            <MenuFlyoutItem Text="Open in New Tab" Icon="\uE739" Click="OnOpenInNewTabClick" />
+            <MenuFlyoutItem Text="Open in Private Window" Icon="\uE727" Click="OnOpenInPrivateClick" />
+            <MenuFlyoutSeparator />
+            <MenuFlyoutItem Text="Copy Link" Icon="\uE8C8" Click="OnCopyLinkClick" />
+            <MenuFlyoutSeparator />
+            <MenuFlyoutItem Text="Remove from History" Icon="\uE74D" Click="OnRemoveFromHistoryClick" />
+        </MenuFlyout>
+    </Page.FlyoutBase.Resources>
 </Page>

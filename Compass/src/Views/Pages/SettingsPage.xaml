@@ -13,362 +13,290 @@
         <converters:BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
     </Page.Resources>
 
-    <Grid x:Name="RootGrid" Margin="24">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="280" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-
+    <Grid ColumnDefinitions="280,*" ColumnSpacing="0">
         <!-- Sidebar Navigation -->
-        <Border Grid.Column="0"
-            Background="{ThemeResource SurfaceBrush}"
-            BorderBrush="{ThemeResource OutlineBrush}"
-            BorderThickness="0,0,1,0"
-            Margin="0,0,24,0">
-            <ListView x:Name="SectionsList"
-                ItemsSource="{Binding Sections, Mode=OneWay}"
-                SelectionMode="Single"
-                SelectedItem="{Binding ActiveSection, Converter={StaticResource SettingsSectionToItemConverter}, Mode=TwoWay}"
-                Style="{StaticResource SidebarListViewStyle}"
-                SelectionChanged="OnSectionSelectionChanged">
-                <ListView.ItemTemplate>
-                    <DataTemplate x:DataType="vm:SettingsViewModel+SettingsSectionItem">
-                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="12,8">
-                            <FontIcon Glyph="{x:Bind Icon}" FontSize="18" VerticalAlignment="Center" />
-                            <TextBlock Text="{x:Bind Title}" Style="{StaticResource BodyMediumTextStyle}" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </DataTemplate>
-                </ListView.ItemTemplate>
-            </ListView>
+        <Border Grid.Column="0" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="0,0,1,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8,16">
+                <StackPanel Spacing="4">
+                    <SettingsNavItem Icon="\uE713" Label="General" Tag="general" Click="OnNavClick" IsSelected="True" />
+                    <SettingsNavItem Icon="\uE721" Label="Search" Tag="search" Click="OnNavClick" />
+                    <SettingsNavItem Icon="\uE739" Label="Tabs" Tag="tabs" Click="OnNavClick" />
+                    <SettingsNavItem Icon="\uE72E" Label="Privacy & Security" Tag="privacy" Click="OnNavClick" />
+                    <SettingsNavItem Icon="\uE896" Label="Downloads" Tag="downloads" Click="OnNavClick" />
+                    <SettingsNavItem Icon="\uE7A6" Label="Extensions" Tag="extensions" Click="OnNavClick" />
+                    <SettingsNavItem Icon="\uE77F" Label="Motion" Tag="motion" Click="OnNavClick" />
+                    <SettingsNavItem Icon="\uE774" Label="Profiles" Tag="profiles" Click="OnNavClick" />
+                    <SettingsNavItem Icon="\uE74D" Label="Clear Data" Tag="clearData" Click="OnNavClick" />
+                    <SettingsNavItem Icon="\uE712" Label="About" Tag="about" Click="OnNavClick" />
+                </StackPanel>
+            </ScrollViewer>
         </Border>
 
         <!-- Content -->
-        <ScrollViewer Grid.Column="1"
-            VerticalScrollBarVisibility="Auto"
-            HorizontalScrollBarVisibility="Disabled"
-            Padding="0,0,24,0">
-            <StackPanel Spacing="24" MaxWidth="720">
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="32">
+            <StackPanel x:Name="ContentPanel" Spacing="24" MaxWidth="800">
+                <!-- General -->
+                <SettingsSection x:Name="GeneralSection" Header="General" Visibility="Visible">
+                    <SettingsGroup Header="Appearance">
+                        <SettingRow Label="Theme">
+                            <ComboBox x:Name="ThemeCombo" Width="200" SelectionChanged="OnThemeChanged">
+                                <ComboBoxItem Content="System" Tag="System" />
+                                <ComboBoxItem Content="Light" Tag="Light" />
+                                <ComboBoxItem Content="Dark" Tag="Dark" />
+                            </ComboBox>
+                        </SettingRow>
+                        <SettingRow Label="Force Dark Pages" Description="Apply dark mode to all websites">
+                            <ToggleSwitch IsOn="{Binding ForceDarkPages, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                        <SettingRow Label="Toolbar Layout">
+                            <ComboBox x:Name="ToolbarLayoutCombo" Width="200" SelectionChanged="OnToolbarLayoutChanged">
+                                <ComboBoxItem Content="Unified (Address + Search)" Tag="Unified" />
+                                <ComboBoxItem Content="Separate" Tag="Separate" />
+                            </ComboBox>
+                        </SettingRow>
+                        <SettingRow Label="Show Favorites Bar" Description="Show bookmarks bar below toolbar">
+                            <ToggleSwitch IsOn="{Binding ShowFavoritesBar, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                        <SettingRow Label="Compact Tabs" Description="Reduce tab height">
+                            <ToggleSwitch IsOn="{Binding CompactTabs, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                        <SettingRow Label="Sidebar Width">
+                            <Slider Minimum="200" Maximum="400" Value="{Binding SidebarWidth, Mode=TwoWay}" Width="200" TickFrequency="20" TickPlacement="Inline" />
+                        </SettingRow>
+                    </SettingsGroup>
 
-                <!-- General Section -->
-                <StackPanel x:Name="GeneralSection"
-                    Visibility="{Binding ActiveSection, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=General, Mode=OneWay}"
-                    Spacing="24">
-                    <TextBlock Text="General" Style="{StaticResource HeadlineSmallTextStyle}" FontWeight="Medium" />
+                    <SettingsGroup Header="Startup">
+                        <SettingRow Label="On Startup">
+                            <ComboBox Width="250">
+                                <ComboBoxItem Content="Open Start Page" IsSelected="True" />
+                                <ComboBoxItem Content="Restore Previous Session" />
+                                <ComboBoxItem Content="Open Specific Pages" />
+                            </ComboBox>
+                        </SettingRow>
+                        <SettingRow Label="New Tab Page">
+                            <ComboBox Width="250">
+                                <ComboBoxItem Content="Start Page" IsSelected="True" />
+                                <ComboBoxItem Content="Blank Page" />
+                                <ComboBoxItem Content="Custom URL" />
+                            </ComboBox>
+                        </SettingRow>
+                    </SettingsGroup>
+                </SettingsSection>
 
-                    <StackPanel Spacing="16">
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Default Search Engine" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Choose the search engine used in the Smart Search field" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                <!-- Search -->
+                <SettingsSection x:Name="SearchSection" Header="Search" Visibility="Collapsed">
+                    <SettingsGroup Header="Search Engine">
+                        <SettingRow Label="Default Search Engine">
+                            <ComboBox x:Name="SearchEngineCombo" Width="200" SelectionChanged="OnSearchEngineChanged">
+                                <ComboBoxItem Content="DuckDuckGo" Tag="DuckDuckGo" />
+                                <ComboBoxItem Content="Google" Tag="Google" />
+                                <ComboBoxItem Content="Bing" Tag="Bing" />
+                                <ComboBoxItem Content="Brave" Tag="Brave" />
+                            </ComboBox>
+                        </SettingRow>
+                        <SettingRow Label="Search Suggestions" Description="Show suggestions as you type">
+                            <ToggleSwitch IsOn="{Binding SearchSuggestionsEnabled, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                        <SettingRow Label="Show Search in Address Bar" Description="Unified address and search bar">
+                            <ToggleSwitch IsOn="{Binding UnifiedSearch, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                    </SettingsGroup>
+                </SettingsSection>
+
+                <!-- Tabs -->
+                <SettingsSection x:Name="TabsSection" Header="Tabs" Visibility="Collapsed">
+                    <SettingsGroup Header="Tab Behavior">
+                        <SettingRow Label="Auto-Suspend Inactive Tabs" Description="Save memory by suspending background tabs">
+                            <ToggleSwitch IsOn="{Binding AutoSuspendTabs, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                        <SettingRow Label="Suspend After (minutes)">
+                            <NumberBox x:Name="SuspendTimeoutBox" Minimum="1" Maximum="120" Value="{Binding TabSuspendTimeoutMinutes, Mode=TwoWay}" Width="100" SpinButtonPlacementMode="Inline" Visibility="{Binding AutoSuspendTabs, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                        </SettingRow>
+                        <SettingRow Label="Warn Before Closing Multiple Tabs">
+                            <ToggleSwitch IsOn="{Binding WarnBeforeClosingMultipleTabs, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                        <SettingRow Label="Open Links in Background">
+                            <ToggleSwitch IsOn="{Binding OpenLinksInBackground, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                    </SettingsGroup>
+
+                    <SettingsGroup Header="Tab Appearance">
+                        <SettingRow Label="Show Audio Indicator">
+                            <ToggleSwitch IsOn="{Binding ShowTabAudioIndicator, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                        <SettingRow Label="Show Close Button on Hover">
+                            <ToggleSwitch IsOn="{Binding ShowTabCloseButtonOnHover, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                        <SettingRow Label="Tab Groups" Description="Enable colored tab groups">
+                            <ToggleSwitch IsOn="{Binding EnableTabGroups, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                    </SettingsGroup>
+                </SettingsSection>
+
+                <!-- Privacy & Security -->
+                <SettingsSection x:Name="PrivacySection" Header="Privacy &amp; Security" Visibility="Collapsed">
+                    <SettingsGroup Header="Content Blocking">
+                        <SettingRow Label="Block Trackers" Description="Prevent known trackers from collecting data">
+                            <ToggleSwitch IsOn="{Binding BlockTrackers, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                        <SettingRow Label="Block Ads" Description="Block advertisements on websites">
+                            <ToggleSwitch IsOn="{Binding BlockAds, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                        <SettingRow Label="Blocker List URL">
+                            <TextBox x:Name="TrackerListUrlBox" Text="{Binding TrackerListUrl, Mode=TwoWay}" Width="400" />
+                        </SettingRow>
+                        <SettingRow>
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Update Lists Now" Click="OnUpdateBlockerListsClick" Padding="12,8" />
+                        </SettingRow>
+                    </SettingsGroup>
+
+                    <SettingsGroup Header="Privacy">
+                        <SettingRow Label="HTTPS-Only Mode" Description="Upgrade connections to HTTPS automatically">
+                            <ToggleSwitch IsOn="{Binding HttpsOnlyMode, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                        <SettingRow Label="Send 'Do Not Track' Request" Description="Request sites not to track your browsing">
+                            <ToggleSwitch IsOn="{Binding SendDoNotTrack, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                        <SettingRow Label="Clear Cookies on Exit">
+                            <ToggleSwitch IsOn="{Binding ClearCookiesOnExit, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                    </SettingsGroup>
+
+                    <SettingsGroup Header="Permissions">
+                        <SettingRow Label="Camera" Description="Manage camera permissions">
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Manage" Padding="12,8" />
+                        </SettingRow>
+                        <SettingRow Label="Microphone" Description="Manage microphone permissions">
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Manage" Padding="12,8" />
+                        </SettingRow>
+                        <SettingRow Label="Location" Description="Manage location permissions">
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Manage" Padding="12,8" />
+                        </SettingRow>
+                        <SettingRow Label="Notifications" Description="Manage notification permissions">
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Manage" Padding="12,8" />
+                        </SettingRow>
+                    </SettingsGroup>
+                </SettingsSection>
+
+                <!-- Downloads -->
+                <SettingsSection x:Name="DownloadsSection" Header="Downloads" Visibility="Collapsed">
+                    <SettingsGroup Header="Download Location">
+                        <SettingRow Label="Save Files To">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBox x:Name="DownloadPathBox" Text="{Binding DownloadPath, Mode=TwoWay}" IsReadOnly="True" />
+                                <Button Content="Change" Click="OnChangeDownloadPathClick" Padding="12,8" Grid.Column="1" />
+                            </Grid>
+                        </SettingRow>
+                        <SettingRow Label="Ask Where to Save Each File">
+                            <ToggleSwitch IsOn="{Binding AskWhereToSaveDownloads, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                    </SettingsGroup>
+
+                    <SettingsGroup Header="Download Behavior">
+                        <SettingRow Label="Open Downloads Automatically" Description="Open files when download completes">
+                            <ToggleSwitch IsOn="{Binding OpenDownloadsAutomatically, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                        <SettingRow Label="Show Downloads Popover" Description="Show popover when download starts">
+                            <ToggleSwitch IsOn="{Binding ShowDownloadPopover, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                    </SettingsGroup>
+                </SettingsSection>
+
+                <!-- Extensions -->
+                <SettingsSection x:Name="ExtensionsSection" Header="Extensions" Visibility="Collapsed">
+                    <SettingsGroup Header="Extensions">
+                        <SettingRow Label="Enable Extensions">
+                            <ToggleSwitch IsOn="{Binding EnableExtensions, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                        <SettingRow>
+                            <Button Style="{StaticResource PrimaryButtonStyle}" Content="Open Extensions Store" Click="OnOpenExtensionsStoreClick" Padding="16,10" HorizontalAlignment="Left" />
+                        </SettingRow>
+                    </SettingsGroup>
+                    <SettingsGroup Header="Installed Extensions">
+                        <TextBlock Text="No extensions installed" Style="{StaticResource BodyMediumTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                    </SettingsGroup>
+                </SettingsSection>
+
+                <!-- Motion -->
+                <SettingsSection x:Name="MotionSection" Header="Motion" Visibility="Collapsed">
+                    <SettingsGroup Header="Animation Settings">
+                        <SettingRow Label="Reduced Motion" Description="Minimize animations for accessibility">
+                            <ToggleSwitch IsOn="{Binding ReducedMotion, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" />
+                        </SettingRow>
+                        <SettingRow Label="Global Animation Speed">
+                            <Slider Minimum="0.1" Maximum="3.0" Value="{Binding GlobalMotionSpeed, Mode=TwoWay}" Width="200" TickFrequency="0.1" TickPlacement="Inline" />
+                        </SettingRow>
+                        <SettingRow Label="Motion Lab" Description="Interactive demo of all motion components">
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Open Motion Lab" Click="OnOpenMotionLabClick" Padding="12,8" />
+                        </SettingRow>
+                    </SettingsGroup>
+                </SettingsSection>
+
+                <!-- Profiles -->
+                <SettingsSection x:Name="ProfilesSection" Header="Profiles" Visibility="Collapsed">
+                    <SettingsGroup Header="Profiles">
+                        <ItemsControl x:Name="ProfilesList" ItemsSource="{Binding Profiles, Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <ProfileItemControl DataContext="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,16,0,0">
+                            <TextBox x:Name="NewProfileNameBox" PlaceholderText="New profile name" />
+                            <Button Grid.Column="1" Style="{StaticResource PrimaryButtonStyle}" Content="Add Profile" Click="OnAddProfileClick" Padding="12,8" />
+                        </Grid>
+                    </SettingsGroup>
+                </SettingsSection>
+
+                <!-- Clear Data -->
+                <SettingsSection x:Name="ClearDataSection" Header="Clear Browsing Data" Visibility="Collapsed">
+                    <SettingsGroup Header="Clear Data">
+                        <SettingRow Label="Browsing History" Description="{Binding HistoryCount, StringFormat='{0} items'}">
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Clear" Click="OnClearHistoryClick" Padding="12,8" />
+                        </SettingRow>
+                        <SettingRow Label="Cookies &amp; Site Data" Description="Signs you out of most sites">
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Clear" Click="OnClearCookiesClick" Padding="12,8" />
+                        </SettingRow>
+                        <SettingRow Label="Cached Images &amp; Files" Description="Frees up storage space">
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Clear" Click="OnClearCacheClick" Padding="12,8" />
+                        </SettingRow>
+                        <SettingRow Label="Passwords" Description="{Binding PasswordCount, StringFormat='{0} saved'}">
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Manage" Click="OnManagePasswordsClick" Padding="12,8" />
+                        </SettingRow>
+                        <SettingRow>
+                            <Button Style="{StaticResource PrimaryButtonStyle}" Content="Clear All Data" Click="OnClearAllDataClick" Padding="16,10" HorizontalAlignment="Left" Background="{ThemeResource ErrorBrush}" Foreground="{ThemeResource OnErrorBrush}" />
+                        </SettingRow>
+                    </SettingsGroup>
+                </SettingsSection>
+
+                <!-- About -->
+                <SettingsSection x:Name="AboutSection" Header="About" Visibility="Collapsed">
+                    <SettingsGroup Header="Compass Browser">
+                        <StackPanel Spacing="12" HorizontalAlignment="Center">
+                            <Ellipse Width="96" Height="96" Fill="{ThemeResource PrimaryBrush}" Stroke="{ThemeResource OutlineBrush}" StrokeThickness="2">
+                                <Ellipse.Fill>
+                                    <ImageBrush ImageSource="ms-appx:///Assets/CompassLogo.png" Stretch="UniformToFill" />
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <TextBlock Text="Compass" Style="{StaticResource DisplaySmallTextStyle}" FontWeight="Light" HorizontalAlignment="Center" />
+                            <TextBlock Text="Version 1.0.0" Style="{StaticResource BodyMediumTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" HorizontalAlignment="Center" />
+                            <TextBlock Text="A Safari-inspired browser for Windows" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="400" Margin="0,8,0,0" />
+                            <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" Margin="0,16,0,0">
+                                <Button Style="{StaticResource SecondaryButtonStyle}" Content="GitHub" Padding="16,8" />
+                                <Button Style="{StaticResource SecondaryButtonStyle}" Content="Privacy Policy" Padding="16,8" />
+                                <Button Style="{StaticResource SecondaryButtonStyle}" Content="Licenses" Padding="16,8" />
                             </StackPanel>
-                            <ComboBox x:Name="SearchEngineCombo"
-                                ItemsSource="{x:Bind SearchEngines, Mode=OneWay}"
-                                SelectedItem="{Binding DefaultSearchEngine, Mode=TwoWay}"
-                                Width="240"
-                                HorizontalAlignment="Right" />
+                            <TextBlock Text="Compass is an independent browser project and is not affiliated with Apple Inc. or Safari." Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="500" Margin="0,16,0,0" />
                         </StackPanel>
+                    </SettingsGroup>
 
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Search Suggestions" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Show suggestions from search engines as you type" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <ToggleSwitch IsOn="{Binding SearchSuggestionsEnabled, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" HorizontalAlignment="Right" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Warn Before Closing Multiple Tabs" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Show confirmation when closing a window with multiple tabs" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <ToggleSwitch IsOn="{Binding WarnBeforeClosingMultipleTabs, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" HorizontalAlignment="Right" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Open Links in Background" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="New tabs from links open behind the current tab" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <ToggleSwitch IsOn="{Binding OpenLinksInBackground, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" HorizontalAlignment="Right" />
-                        </StackPanel>
-                    </StackPanel>
-                </StackPanel>
-
-                <!-- Appearance Section -->
-                <StackPanel x:Name="AppearanceSection"
-                    Visibility="{Binding ActiveSection, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=Appearance, Mode=OneWay}"
-                    Spacing="24">
-                    <TextBlock Text="Appearance" Style="{StaticResource HeadlineSmallTextStyle}" FontWeight="Medium" />
-
-                    <StackPanel Spacing="16">
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Theme" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Choose the color theme for Compass" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <ComboBox x:Name="ThemeCombo"
-                                ItemsSource="{x:Bind Themes, Mode=OneWay}"
-                                SelectedItem="{Binding Theme, Mode=TwoWay}"
-                                Width="240"
-                                HorizontalAlignment="Right" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Follow System Theme" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Automatically switch between light and dark based on Windows setting" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <ToggleSwitch IsOn="{Binding UseSystemTheme, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" HorizontalAlignment="Right" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Force Dark Pages" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Apply dark theme to web content (may break some sites)" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <ToggleSwitch IsOn="{Binding ForceDarkPages, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" HorizontalAlignment="Right" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Toolbar Layout" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Compact (tabs in toolbar) or Separate (tabs below toolbar)" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <ComboBox ItemsSource="{x:Bind ToolbarLayouts, Mode=OneWay}"
-                                SelectedItem="{Binding ToolbarLayout, Mode=TwoWay}"
-                                Width="240"
-                                HorizontalAlignment="Right" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Show Favorites Bar" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Show bookmarks bar on Start Page and new tabs" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <ToggleSwitch IsOn="{Binding ShowFavoritesBar, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" HorizontalAlignment="Right" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Compact Tabs" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Reduce tab height for more content space" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <ToggleSwitch IsOn="{Binding CompactTabs, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" HorizontalAlignment="Right" />
-                        </StackPanel>
-                    </StackPanel>
-                </StackPanel>
-
-                <!-- Search Section -->
-                <StackPanel x:Name="SearchSection"
-                    Visibility="{Binding ActiveSection, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=Search, Mode=OneWay}"
-                    Spacing="24">
-                    <TextBlock Text="Search" Style="{StaticResource HeadlineSmallTextStyle}" FontWeight="Medium" />
-                    <!-- Search settings would go here -->
-                </StackPanel>
-
-                <!-- Privacy Section -->
-                <StackPanel x:Name="PrivacySection"
-                    Visibility="{Binding ActiveSection, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=Privacy, Mode=OneWay}"
-                    Spacing="24">
-                    <TextBlock Text="Privacy &amp; Security" Style="{StaticResource HeadlineSmallTextStyle}" FontWeight="Medium" />
-
-                    <StackPanel Spacing="16">
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Block Trackers" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Prevent known trackers from collecting your browsing data" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <ToggleSwitch IsOn="{Binding BlockTrackers, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" HorizontalAlignment="Right" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Block Ads" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Block advertisements on websites (may break some sites)" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <ToggleSwitch IsOn="{Binding BlockAds, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" HorizontalAlignment="Right" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Send Do Not Track" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Request websites not to track your browsing activity" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <ToggleSwitch IsOn="{Binding SendDoNotTrack, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" HorizontalAlignment="Right" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="HTTPS-Only Mode" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Upgrade connections to HTTPS where possible" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <ToggleSwitch IsOn="{Binding HttpsOnlyMode, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" HorizontalAlignment="Right" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Clear Browsing Data" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Remove history, cookies, and cached files" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <Button Content="Clear Data" Style="{StaticResource OutlineButtonStyle}" Padding="12,6" HorizontalAlignment="Right" Click="OnClearDataClick" />
-                        </StackPanel>
-                    </StackPanel>
-                </StackPanel>
-
-                <!-- Profiles Section -->
-                <StackPanel x:Name="ProfilesSection"
-                    Visibility="{Binding ActiveSection, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=Profiles, Mode=OneWay}"
-                    Spacing="24">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <TextBlock Text="Profiles" Style="{StaticResource HeadlineSmallTextStyle}" FontWeight="Medium" />
-                        <Button Content="Add Profile" Style="{StaticResource PrimaryButtonStyle}" Padding="12,6" Click="OnAddProfileClick" />
-                    </Grid>
-
-                    <ItemsControl ItemsSource="{Binding Profiles, Mode=OneWay}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:SettingsViewModel+ProfileViewModel">
-                                <Border Background="{ThemeResource SurfaceBrush}"
-                                    BorderBrush="{ThemeResource OutlineBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="8"
-                                    Padding="12"
-                                    Margin="0,0,0,8">
-                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                        <Ellipse Width="40" Height="40"
-                                            Fill="{ThemeResource PrimaryBrush}"
-                                            VerticalAlignment="Center">
-                                            <Ellipse.Stroke>
-                                                <SolidColorBrush Color="{ThemeResource OnPrimaryColor}" />
-                                            </Ellipse.Stroke>
-                                        </Ellipse>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock Text="{x:Bind Profile.Name}" Style="{StaticResource BodyMediumTextStyle}" FontWeight="Medium" />
-                                            <TextBlock Text="{x:Bind Profile.Type, Mode=OneWay}" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                            <Button Content="{x:Bind IsActive, Converter={StaticResource BoolToSwitchTextConverter}, Mode=OneWay}"
-                                                Style="{StaticResource SecondaryButtonStyle}"
-                                                Padding="12,6"
-                                                Click="OnSwitchProfileClick"
-                                                Tag="{x:Bind}"
-                                                Visibility="{x:Bind IsActive, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}" />
-                                            <TextBlock Text="Current" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource PrimaryBrush}" VerticalAlignment="Center"
-                                                Visibility="{x:Bind IsActive, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
-                                            <Button Style="{StaticResource ToolbarButtonStyle}"
-                                                Padding="8"
-                                                ToolTipService.ToolTip="Delete Profile"
-                                                Click="OnDeleteProfileClick"
-                                                Tag="{x:Bind}"
-                                                Visibility="{x:Bind IsDefault, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}">
-                                                <FontIcon Glyph="\uE74D" FontSize="14" />
-                                            </Button>
-                                        </StackPanel>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-
-                <!-- Extensions Section -->
-                <StackPanel x:Name="ExtensionsSection"
-                    Visibility="{Binding ActiveSection, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=Extensions, Mode=OneWay}"
-                    Spacing="24">
-                    <TextBlock Text="Extensions" Style="{StaticResource HeadlineSmallTextStyle}" FontWeight="Medium" />
-                    <TextBlock Text="Extension support is experimental and limited in this version." Style="{StaticResource BodyMediumTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                </StackPanel>
-
-                <!-- Advanced Section -->
-                <StackPanel x:Name="AdvancedSection"
-                    Visibility="{Binding ActiveSection, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=Advanced, Mode=OneWay}"
-                    Spacing="24">
-                    <TextBlock Text="Advanced" Style="{StaticResource HeadlineSmallTextStyle}" FontWeight="Medium" />
-
-                    <StackPanel Spacing="16">
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Auto-Suspend Background Tabs" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Suspend inactive tabs to save memory after a period of inactivity" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <ToggleSwitch IsOn="{Binding AutoSuspendTabs, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" HorizontalAlignment="Right" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16" Visibility="{Binding AutoSuspendTabs, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Suspend After (minutes)" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Time before inactive tabs are suspended" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <NumberBox Value="{Binding TabSuspendTimeoutMinutes, Mode=TwoWay}"
-                                Minimum="1" Maximum="120" SpinButtonPlacementMode="Compact"
-                                Width="120" HorizontalAlignment="Right" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Developer Tools" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Enable F12 developer tools and context menu inspection" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <ToggleSwitch IsOn="{Binding EnableDeveloperTools, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" HorizontalAlignment="Right" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Download Location" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Folder where downloaded files are saved" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                                <TextBox Text="{Binding DownloadPath, Mode=TwoWay}" Width="300" IsReadOnly="True" Style="{StaticResource SmartSearchTextBoxStyle}" />
-                                <Button Content="Browse" Style="{StaticResource SecondaryButtonStyle}" Padding="12,6" Click="OnBrowseDownloadPathClick" />
-                            </StackPanel>
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Ask Where to Save Each File" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Prompt for download location for each file" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <ToggleSwitch IsOn="{Binding AskWhereToSaveDownloads, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" HorizontalAlignment="Right" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Reduced Motion" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Minimize animations and transitions (respects system setting)" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <ToggleSwitch IsOn="{Binding ReducedMotion, Mode=TwoWay}" Style="{StaticResource SafariToggleSwitchStyle}" HorizontalAlignment="Right" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Animation Speed" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Global speed multiplier for all animations" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <Slider Value="{Binding GlobalMotionSpeed, Mode=TwoWay}"
-                                Minimum="0.5" Maximum="2.0" StepFrequency="0.1"
-                                Width="200"
-                                HorizontalAlignment="Right"
-                                TickFrequency="0.1"
-                                TickPlacement="Inline" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Set as Default Browser" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Make Compass the default browser for links and HTML files" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <Button Content="Set Default" Style="{StaticResource PrimaryButtonStyle}" Padding="12,6" HorizontalAlignment="Right" Click="OnSetDefaultBrowserClick" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <StackPanel Spacing="4" Width="200">
-                                <TextBlock Text="Check for Updates" Style="{StaticResource BodyMediumTextStyle}" />
-                                <TextBlock Text="Manually check for application updates" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                            </StackPanel>
-                            <Button Content="Check Now" Style="{StaticResource SecondaryButtonStyle}" Padding="12,6" HorizontalAlignment="Right" Click="OnCheckUpdatesClick" />
-                        </StackPanel>
-                    </StackPanel>
-                </StackPanel>
-
+                    <SettingsGroup Header="System Information">
+                        <SettingRow Label=".NET Version" Description="10.0.0" />
+                        <SettingRow Label="WebView2 Version" Description="Runtime" />
+                        <SettingRow Label="OS Version" Description="Windows 11" />
+                    </SettingsGroup>
+                </SettingsSection>
             </StackPanel>
         </ScrollViewer>
     </Grid>

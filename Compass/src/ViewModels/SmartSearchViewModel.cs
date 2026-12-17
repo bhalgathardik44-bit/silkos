@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Compass.Core;
 using Compass.Models;
 using Compass.Services;
@@ -18,8 +19,9 @@ public sealed partial class SmartSearchViewModel : ObservableObject
     private readonly ITabManager _tabManager;
     private readonly IReadingListService _readingListService;
     private readonly ISettingsService _settings;
-    private readonly IDownloadService _downloadService;
+    private readonly IFaviconService _faviconService;
     private Tab? _currentTab;
+    private CancellationTokenSource? _suggestionCts;
 
     public SmartSearchViewModel(
         ILogger<SmartSearchViewModel> logger,
@@ -28,7 +30,7 @@ public sealed partial class SmartSearchViewModel : ObservableObject
         ITabManager tabManager,
         IReadingListService readingListService,
         ISettingsService settings,
-        IDownloadService downloadService)
+        IFaviconService faviconService)
     {
         _logger = logger;
         _historyService = historyService;
@@ -36,12 +38,11 @@ public sealed partial class SmartSearchViewModel : ObservableObject
         _tabManager = tabManager;
         _readingListService = readingListService;
         _settings = settings;
-        _downloadService = downloadService;
+        _faviconService = faviconService;
     }
 
     public void Initialize()
     {
-        // Subscribe to tab changes
         _tabManager.ActiveTabChanged += OnActiveTabChanged;
     }
 
@@ -131,9 +132,12 @@ public sealed partial class SmartSearchViewModel : ObservableObject
 
     partial void OnQueryChanged(string value)
     {
-        if (_settings.SearchSuggestionsEnabled)
+        _suggestionCts?.Cancel();
+        _suggestionCts = new CancellationTokenSource();
+        
+        if (_settings.SearchSuggestionsEnabled && !string.IsNullOrWhiteSpace(value))
         {
-            _ = UpdateSuggestionsAsync(value);
+            _ = UpdateSuggestionsAsync(value, _suggestionCts.Token);
         }
         else
         {
@@ -149,7 +153,10 @@ public sealed partial class SmartSearchViewModel : ObservableObject
         if (value && _currentTab != null)
         {
             DisplayText = _currentTab.Url;
-            _ = UpdateSuggestionsAsync(Query);
+            if (!string.IsNullOrWhiteSpace(Query))
+            {
+                _ = UpdateSuggestionsAsync(Query, CancellationToken.None);
+            }
         }
         else if (_currentTab != null)
         {
@@ -158,7 +165,7 @@ public sealed partial class SmartSearchViewModel : ObservableObject
         }
     }
 
-    private async Task UpdateSuggestionsAsync(string query)
+    private async Task UpdateSuggestionsAsync(string query, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(query))
         {
@@ -175,11 +182,12 @@ public sealed partial class SmartSearchViewModel : ObservableObject
             var history = await _historyService.SearchHistoryAsync(query, 5);
             foreach (var entry in history)
             {
+                var favicon = await _faviconService.GetFaviconForDomainAsync(new Uri(entry.Url).Host);
                 newSuggestions.Add(new SearchSuggestion
                 {
                     Text = entry.Title,
                     Subtext = entry.Url,
-                    Icon = "\uE81C", // History
+                    Icon = "\uE81C",
                     Type = SuggestionType.History,
                     Url = entry.Url,
                     Action = () => _tabManager.CreateTab(entry.Url)
@@ -197,7 +205,7 @@ public sealed partial class SmartSearchViewModel : ObservableObject
                 {
                     Text = bookmark.Title,
                     Subtext = bookmark.Url,
-                    Icon = bookmark.IsFavorite ? "\uE734" : "\uE8A4", // Favorite/Bookmark
+                    Icon = bookmark.IsFavorite ? "\uE734" : "\uE8A4",
                     Type = SuggestionType.Bookmark,
                     Url = bookmark.Url,
                     Action = () => _tabManager.CreateTab(bookmark.Url)
@@ -213,7 +221,7 @@ public sealed partial class SmartSearchViewModel : ObservableObject
                 {
                     Text = tab.Title,
                     Subtext = "Open tab",
-                    Icon = "\uE739", // Tab
+                    Icon = "\uE739",
                     Type = SuggestionType.OpenTab,
                     Url = tab.Url,
                     Action = () => _tabManager.ActivateTab(tab)
@@ -230,7 +238,7 @@ public sealed partial class SmartSearchViewModel : ObservableObject
                 {
                     Text = item.Title,
                     Subtext = "Reading List",
-                    Icon = "\uE70C", // Reading list
+                    Icon = "\uE70C",
                     Type = SuggestionType.ReadingList,
                     Url = item.Url,
                     Action = () => _tabManager.CreateTab(item.Url)
@@ -242,7 +250,7 @@ public sealed partial class SmartSearchViewModel : ObservableObject
             {
                 Text = $"Search for \"{query}\"",
                 Subtext = _settings.DefaultSearchEngine,
-                Icon = "\uE721", // Search
+                Icon = "\uE721",
                 Type = SuggestionType.SearchEngine,
                 Action = () => PerformSearch(query)
             });
@@ -254,6 +262,10 @@ public sealed partial class SmartSearchViewModel : ObservableObject
             }
 
             ShowSuggestions = Suggestions.Count > 0;
+        }
+        catch (OperationCanceledException)
+        {
+            // Ignore
         }
         finally
         {
@@ -283,14 +295,13 @@ public sealed partial class SmartSearchViewModel : ObservableObject
 
         var url = Query.Trim();
         
-        // Check if it's a URL
         if (IsValidUrl(url))
         {
             if (!url.StartsWith("http://") && !url.StartsWith("https://") && !url.StartsWith("compass:"))
             {
                 url = "https://" + url;
             }
-            _tabManager.ActiveTab?.Navigate(url);
+            _currentTab?.Navigate(url);
         }
         else
         {
@@ -331,7 +342,7 @@ public sealed partial class SmartSearchViewModel : ObservableObject
     [RelayCommand]
     private void ToggleReaderMode()
     {
-        // Handled by MainViewModel
+        _currentTab?.ToggleReaderMode();
     }
 
     [RelayCommand]
@@ -352,12 +363,11 @@ public sealed partial class SmartSearchViewModel : ObservableObject
             _ => $"https://duckduckgo.com/?q={Uri.EscapeDataString(query)}"
         };
 
-        _tabManager.ActiveTab?.Navigate(searchUrl);
+        _currentTab?.Navigate(searchUrl);
     }
 
     private bool IsValidUrl(string input)
     {
-        // Simple URL detection
         if (input.Contains(".") && !input.Contains(" "))
         {
             var parts = input.Split('.');

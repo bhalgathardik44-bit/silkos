@@ -7,219 +7,82 @@
     xmlns:vm="using:Compass.ViewModels"
     xmlns:converters="using:Compass.Converters"
     mc:Ignorable="d"
-    Background="{ThemeResource BackgroundBrush}"
-    Loaded="OnLoaded">
+    Background="{ThemeResource BackgroundBrush}">
 
     <Page.Resources>
         <converters:BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+        <converters:ByteArrayToImageSourceConverter x:Key="ByteArrayToImageSourceConverter" />
     </Page.Resources>
 
-    <Grid x:Name="RootGrid">
-        <!-- Background Image -->
-        <Image x:Name="BackgroundImage"
-            Source="{Binding BackgroundImageUrl, Mode=OneWay}"
-            Stretch="UniformToFill"
-            Opacity="0.15"
-            Visibility="{Binding ShowBackground, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24">
-            <StackPanel Spacing="32" MaxWidth="800" HorizontalAlignment="Center">
-                <!-- Greeting -->
-                <StackPanel Spacing="4" HorizontalAlignment="Center">
-                    <TextBlock x:Name="GreetingText"
-                        Text="{Binding Greeting, Mode=OneWay}"
-                        Style="{StaticResource HeadlineMediumTextStyle}"
-                        Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                    <TextBlock Text="Compass"
-                        Style="{StaticResource DisplaySmallTextStyle}"
-                        FontWeight="Light" />
-                </StackPanel>
+        <!-- Search Bar (Centered, Large) -->
+        <Border Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,80,0,0" MaxWidth="680" Width="100%">
+            <Border.Background>
+                <SolidColorBrush Color="{ThemeResource SurfaceColor}" Opacity="0.9" />
+            </Border.Background>
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="20" ShadowDepth="0" Opacity="0.1" Color="{ThemeResource ShadowColor}" />
+            </Border.Effect>
+            <Border BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="16" Padding="4">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="12,4">
+                    <FontIcon Glyph="\uE721" FontSize="18" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    <AutoSuggestBox x:Name="SearchBox"
+                        Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        PlaceholderText="Search or enter address"
+                        Style="{StaticResource StartPageAutoSuggestBoxStyle}"
+                        VerticalAlignment="Center"
+                        QuerySubmitted="OnSearchQuerySubmitted"
+                        SuggestionChosen="OnSuggestionChosen"
+                        TextChanged="OnSearchTextChanged"
+                        ItemsSource="{Binding Suggestions, Mode=OneWay}"
+                        DisplayMemberPath="Text"
+                        MinWidth="400">
+                        <AutoSuggestBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SmartSearchViewModel+SearchSuggestion">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="4,8">
+                                    <FontIcon Glyph="{x:Bind Icon}" FontSize="16" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" Grid.Column="0" />
+                                    <StackPanel Grid.Column="1" Spacing="2" MinWidth="0">
+                                        <TextBlock Text="{x:Bind Text}" Style="{StaticResource BodyMediumTextStyle}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{x:Bind Subtext}" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" Visibility="{x:Bind Subtext, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                                    </StackPanel>
+                                    <FontIcon Glyph="\uE76C" FontSize="12" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" Grid.Column="2" Visibility="{x:Bind Type, Converter={StaticResource IsSearchEngineConverter}, Mode=OneWay}" />
+                                </Grid>
+                            </DataTemplate>
+                        </AutoSuggestBox.ItemTemplate>
+                    </AutoSuggestBox>
+                    <Button x:Name="MicButton" Grid.Column="2" Style="{StaticResource ToolbarButtonStyle}" Width="40" Height="40" Padding="0" ToolTipService.ToolTip="Voice Search" Visibility="Collapsed">
+                        <FontIcon Glyph="\uE720" FontSize="16" />
+                    </Button>
+                    <Button x:Name="LensButton" Grid.Column="3" Style="{StaticResource ToolbarButtonStyle}" Width="40" Height="40" Padding="0" ToolTipService.ToolTip="Search by Image" Visibility="Collapsed">
+                        <FontIcon Glyph="\uE914" FontSize="16" />
+                    </Button>
+                </Grid>
+            </Border>
+        </Border>
 
-                <!-- Smart Search Field (large, centered) -->
-                <Border Background="{ThemeResource SurfaceBrush}"
-                    BorderBrush="{ThemeResource OutlineBrush}"
-                    BorderThickness="1"
-                    CornerRadius="100"
-                    Padding="0,4"
-                    MaxWidth="640"
-                    HorizontalAlignment="Center">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="16,0">
-                        <FontIcon Glyph="\uE721" FontSize="18" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" Margin="8,0,0,0" />
-                        <TextBox x:Name="StartPageSearchBox"
-                            PlaceholderText="Search or enter address"
-                            Style="{StaticResource SmartSearchTextBoxStyle}"
-                            FontSize="{StaticResource BodyLargeSize}"
-                            Padding="0"
-                            BorderThickness="0"
-                            Background="Transparent"
-                            KeyDown="OnSearchKeyDown" />
-                        <FontIcon Glyph="\uE72C" FontSize="18" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    </Grid>
-                </Border>
-
+        <!-- Content Sections -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="24,32,24,24">
+            <StackPanel x:Name="SectionsPanel" Spacing="32" MaxWidth="800" HorizontalAlignment="Center">
                 <!-- Favorites -->
-                <StackPanel Spacing="16" Visibility="{Binding Favorites.Count, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <TextBlock Text="Favorites" Style="{StaticResource HeadlineSmallTextStyle}" FontWeight="Medium" />
-                        <Button Content="Customize" Style="{StaticResource OutlineButtonStyle}" Padding="12,6" Click="OnCustomizeClick" />
-                    </Grid>
+                <StartPageSectionControl x:Name="FavoritesSection" Title="Favorites" Icon="\uE734" ItemsSource="{Binding Sections[0].Items, Mode=OneWay}" Visibility="{Binding Sections[0].Items.Count, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
 
-                    <ItemsControl ItemsSource="{Binding Favorites, Mode=OneWay}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel Orientation="Horizontal" ItemWidth="140" ItemHeight="140" HorizontalSpacing="16" VerticalSpacing="16" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:StartPageViewModel+FavoritesItem">
-                                <Border x:Name="FavoriteBorder"
-                                    Width="140"
-                                    Height="140"
-                                    Background="{ThemeResource SurfaceBrush}"
-                                    BorderBrush="{ThemeResource OutlineBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="12"
-                                    Effect="{StaticResource Elevation1Shadow}"
-                                    RenderTransformOrigin="0.5,0.5"
-                                    PointerEntered="OnFavoritePointerEntered"
-                                    PointerExited="OnFavoritePointerExited"
-                                    Tapped="OnFavoriteTapped"
-                                    Tag="{x:Bind}">
-                                    <Border.RenderTransform>
-                                        <CompositeTransform x:Name="FavoriteTransform" />
-                                    </Border.RenderTransform>
+                <!-- Recent History -->
+                <StartPageSectionControl x:Name="HistorySection" Title="Recent History" Icon="\uE81C" ItemsSource="{Binding Sections[1].Items, Mode=OneWay}" Visibility="{Binding Sections[1].Items.Count, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" ShowSubtitle="True" />
 
-                                    <Grid RowDefinitions="Auto,Auto" RowSpacing="8" Margin="12">
-                                        <!-- Icon/Thumbnail -->
-                                        <Border Grid.Row="0"
-                                            Width="56"
-                                            Height="56"
-                                            Background="{ThemeResource SurfaceVariantBrush}"
-                                            CornerRadius="8"
-                                            HorizontalAlignment="Center"
-                                            VerticalAlignment="Center">
-                                            <Image Source="{x:Bind Bookmark.FaviconData, Converter={StaticResource ByteArrayToImageSourceConverter}, Mode=OneWay}"
-                                                Width="32"
-                                                Height="32"
-                                                Stretch="Uniform"
-                                                Visibility="{x:Bind Bookmark.FaviconData, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
-                                            <FontIcon Glyph="\uE739"
-                                                FontSize="24"
-                                                Foreground="{ThemeResource OnSurfaceVariantBrush}"
-                                                HorizontalAlignment="Center"
-                                                VerticalAlignment="Center"
-                                                Visibility="{x:Bind Bookmark.FaviconData, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}" />
-                                        </Border>
+                <!-- Reading List -->
+                <StartPageSectionControl x:Name="ReadingListSection" Title="Reading List" Icon="\uE70C" ItemsSource="{Binding Sections[2].Items, Mode=OneWay}" Visibility="{Binding Sections[2].Items.Count, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" ShowSubtitle="True" />
 
-                                        <!-- Title -->
-                                        <TextBlock Grid.Row="1"
-                                            Text="{x:Bind Bookmark.Title}"
-                                            Style="{StaticResource BodySmallTextStyle}"
-                                            TextAlignment="Center"
-                                            TextTrimming="CharacterEllipsis"
-                                            MaxLines="2"
-                                            HorizontalAlignment="Center" />
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-
-                <!-- Privacy Report -->
-                <Border Background="{ThemeResource SurfaceBrush}"
-                    BorderBrush="{ThemeResource OutlineBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="16"
-                    Visibility="{Binding PrivacyReport.TrackersBlocked, Converter={StaticResource IntToVisibilityConverter}, Mode=OneWay}">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
-                        <FontIcon Glyph="\uE72E" FontSize="28" Foreground="{ThemeResource PrimaryBrush}" VerticalAlignment="Top" />
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="Privacy Report" Style="{StaticResource TitleMediumTextStyle}" FontWeight="Medium" />
-                            <TextBlock Text="{Binding PrivacyReport.TrackersBlocked, Mode=OneWay, Converter={StaticResource PrivacyReportTextConverter}}"
-                                Style="{StaticResource BodyMediumTextStyle}"
-                                Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                        </StackPanel>
-                        <Button Grid.Column="2"
-                            Content="View Report"
-                            Style="{StaticResource PrimaryButtonStyle}"
-                            Padding="12,8"
-                            VerticalAlignment="Center"
-                            Click="OnPrivacyReportClick" />
-                    </Grid>
-                </Border>
-
-                <!-- Reading List Preview -->
-                <StackPanel Spacing="16" Visibility="{Binding ReadingListPreview.Count, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <TextBlock Text="Reading List" Style="{StaticResource HeadlineSmallTextStyle}" FontWeight="Medium" />
-                        <Button Content="View All" Style="{StaticResource OutlineButtonStyle}" Padding="12,6" Click="OnViewAllReadingListClick" />
-                    </Grid>
-
-                    <ItemsControl ItemsSource="{Binding ReadingListPreview, Mode=OneWay}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" Spacing="12" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:StartPageViewModel+ReadingListItem">
-                                <Border Width="280"
-                                    Background="{ThemeResource SurfaceBrush}"
-                                    BorderBrush="{ThemeResource OutlineBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="12"
-                                    Effect="{StaticResource Elevation1Shadow}"
-                                    Padding="12">
-                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                        <Border Width="64" Height="64"
-                                            Background="{ThemeResource SurfaceVariantBrush}"
-                                            CornerRadius="8">
-                                            <Image Source="{x:Bind Item.PreviewImage, Converter={StaticResource ByteArrayToImageSourceConverter}, Mode=OneWay}"
-                                                Stretch="UniformToFill"
-                                                Visibility="{x:Bind Item.PreviewImage, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
-                                            <FontIcon Glyph="\uE70C"
-                                                FontSize="24"
-                                                Foreground="{ThemeResource OnSurfaceVariantBrush}"
-                                                HorizontalAlignment="Center"
-                                                VerticalAlignment="Center"
-                                                Visibility="{x:Bind Item.PreviewImage, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}" />
-                                        </Border>
-
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock Text="{x:Bind Item.Title}"
-                                                Style="{StaticResource BodySmallTextStyle}"
-                                                TextTrimming="CharacterEllipsis"
-                                                MaxLines="2" />
-                                            <TextBlock Text="{x:Bind Item.Url, Converter={StaticResource UrlToDomainConverter}, Mode=OneWay}"
-                                                Style="{StaticResource LabelSmallTextStyle}"
-                                                Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                                            <TextBlock Text="{x:Bind Item.EstimatedReadingTimeMinutes, Converter={StaticResource ReadingTimeConverter}, Mode=OneWay}"
-                                                Style="{StaticResource LabelSmallTextStyle}"
-                                                Foreground="{ThemeResource PrimaryBrush}" />
-                                        </StackPanel>
-
-                                        <CheckBox Grid.Column="2"
-                                            IsChecked="{x:Bind IsRead, Mode=TwoWay}"
-                                            VerticalAlignment="Center"
-                                            Style="{StaticResource SafariCheckBoxStyle}" />
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-
-                <!-- Footer -->
-                <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" Margin="0,24,0,0">
-                    <TextBlock Text="Compass 1.0" Style="{StaticResource LabelSmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                    <TextBlock Text="\u2022" Style="{StaticResource LabelSmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                    <HyperlinkButton Content="Privacy Policy" Style="{StaticResource LabelSmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" NavigateUri="https://compass.example.com/privacy" />
-                    <TextBlock Text="\u2022" Style="{StaticResource LabelSmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                    <HyperlinkButton Content="About" Style="{StaticResource LabelSmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" NavigateUri="compass:about" />
-                </StackPanel>
+                <!-- Frequently Visited -->
+                <StartPageSectionControl x:Name="FrequentSection" Title="Frequently Visited" Icon="\uE8A4" ItemsSource="{Binding Sections[3].Items, Mode=OneWay}" Visibility="{Binding Sections[3].Items.Count, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" ShowSubtitle="True" />
             </StackPanel>
         </ScrollViewer>
+
+        <!-- Date/Time at bottom -->
+        <TextBlock x:Name="DateTimeText" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" Style="{StaticResource BodyMediumTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
     </Grid>
 </Page>

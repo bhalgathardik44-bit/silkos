@@ -1,95 +1,72 @@
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Compass.Core;
 using Compass.Models;
-using Compass.Services;
 using Compass.Views;
-using Compass.ViewModels;
 
 namespace Compass.Services;
 
 public sealed class BrowserService : IBrowserService
 {
-    private readonly IServiceProvider _services;
     private readonly ILogger<BrowserService> _logger;
     private readonly IWindowManager _windowManager;
-    private readonly ISettingsService _settings;
+    private readonly ITabManager _tabManager;
 
     public BrowserService(
-        IServiceProvider services,
         ILogger<BrowserService> logger,
         IWindowManager windowManager,
-        ISettingsService settings)
+        ITabManager tabManager)
     {
-        _services = services;
         _logger = logger;
         _windowManager = windowManager;
-        _settings = settings;
+        _tabManager = tabManager;
     }
 
     public void HandleLaunchArguments(string[] args)
     {
-        var urls = new List<string>();
-        bool isPrivate = false;
-        bool newWindow = false;
+        var urls = args.Where(a => !a.StartsWith("-")).ToList();
+        var isPrivate = args.Contains("--private") || args.Contains("-p");
 
-        for (int i = 0; i < args.Length; i++)
-        {
-            var arg = args[i];
-            if (arg.Equals("--private", StringComparison.OrdinalIgnoreCase) ||
-                arg.Equals("-p", StringComparison.OrdinalIgnoreCase))
-            {
-                isPrivate = true;
-            }
-            else if (arg.Equals("--new-window", StringComparison.OrdinalIgnoreCase) ||
-                     arg.Equals("-n", StringComparison.OrdinalIgnoreCase))
-            {
-                newWindow = true;
-            }
-            else if (!arg.StartsWith("-"))
-            {
-                urls.Add(arg);
-            }
-        }
-
-        if (urls.Count == 0)
-        {
-            urls.Add("compass:start");
-        }
-
-        if (newWindow || _windowManager.Windows.Count == 0)
+        if (urls.Count > 0)
         {
             foreach (var url in urls)
             {
-                _windowManager.CreateWindow(url, isPrivate);
+                CreateNewTab(url, isPrivate);
             }
         }
         else
         {
-            var mainWindow = _windowManager.Windows.FirstOrDefault();
-            if (mainWindow is MainWindow mw)
+            // Ensure at least one window exists
+            if (!_windowManager.Windows.Any())
             {
-                var tabManager = _services.GetRequiredService<ITabManager>();
-                foreach (var url in urls)
-                {
-                    tabManager.CreateTab(url, isPrivate);
-                }
+                CreateNewWindow(isPrivate: isPrivate);
             }
         }
     }
 
     public void CreateNewWindow(string? url = null, bool isPrivate = false)
     {
-        _windowManager.CreateWindow(url ?? "compass:start", isPrivate);
+        var window = _windowManager.CreateWindow(url, isPrivate);
+        window.Activate();
+        
+        _logger.LogInformation("Created new window {WindowId} (Private: {IsPrivate})", window.Id, isPrivate);
     }
 
     public void CreateNewTab(string? url = null, bool isPrivate = false, bool background = false)
     {
-        var mainWindow = _windowManager.Windows.OfType<MainWindow>().FirstOrDefault();
-        if (mainWindow?.DataContext is MainViewModel vm)
+        var activeWindow = _windowManager.Windows.FirstOrDefault(w => w.IsActive) 
+            ?? _windowManager.Windows.FirstOrDefault();
+
+        if (activeWindow == null)
+        {
+            CreateNewWindow(url, isPrivate);
+            return;
+        }
+
+        if (activeWindow is MainWindow mainWindow && mainWindow.DataContext is MainViewModel vm)
         {
             var tab = vm.TabManager.CreateTab(url ?? "compass:start", isPrivate);
+            
             if (!background)
             {
                 vm.TabManager.ActivateTab(tab);

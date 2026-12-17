@@ -3,201 +3,185 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- Font Families -->
-    <FontFamily x:Key="SystemFontFamily">Segoe UI Variable, Segoe UI, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif</FontFamily>
-    <FontFamily x:Key="MonospaceFontFamily">Cascadia Code, Consolas, 'Courier New', monospace</FontFamily>
+    <FontFamily x:Key="FontFamilyDefault">Segoe UI Variable, Segoe UI, -apple-system, BlinkMacSystemFont, system-ui</FontFamily>
+    <FontFamily x:Key="FontFamilyMonospace">Cascadia Code, Consolas, Menlo, monospace</FontFamily>
 
-    <!-- Display Styles -->
-    <x:Double x:Key="DisplayLargeSize">57</x:Double>
-    <x:Double x:Key="DisplayMediumSize">45</x:Double>
-    <x:Double x:Key="DisplaySmallSize">36</x:Double>
-
-    <!-- Headline Styles -->
-    <x:Double x:Key="HeadlineLargeSize">32</x:Double>
-    <x:Double x:Key="HeadlineMediumSize">28</x:Double>
-    <x:Double x:Key="HeadlineSmallSize">24</x:Double>
-
-    <!-- Title Styles -->
-    <x:Double x:Key="TitleLargeSize">22</x:Double>
-    <x:Double x:Key="TitleMediumSize">16</x:Double>
-    <x:Double x:Key="TitleSmallSize">14</x:Double>
-
-    <!-- Label Styles -->
-    <x:Double x:Key="LabelLargeSize">14</x:Double>
-    <x:Double x:Key="LabelMediumSize">12</x:Double>
-    <x:Double x:Key="LabelSmallSize">11</x:Double>
-
-    <!-- Body Styles -->
-    <x:Double x:Key="BodyLargeSize">16</x:Double>
-    <x:Double x:Key="BodyMediumSize">14</x:Double>
-    <x:Double x:Key="BodySmallSize">12</x:Double>
-
-    <!-- Font Weights -->
-    <FontWeight x:Key="FontWeightLight">200</FontWeight>
-    <FontWeight x:Key="FontWeightRegular">400</FontWeight>
-    <FontWeight x:Key="FontWeightMedium">500</FontWeight>
-    <FontWeight x:Key="FontWeightSemibold">600</FontWeight>
-    <FontWeight x:Key="FontWeightBold">700</FontWeight>
+    <!-- Font Sizes -->
+    <x:Double x:Key="FontSizeDisplayLarge">57</x:Double>
+    <x:Double x:Key="FontSizeDisplayMedium">45</x:Double>
+    <x:Double x:Key="FontSizeDisplaySmall">36</x:Double>
+    <x:Double x:Key="FontSizeHeadlineLarge">32</x:Double>
+    <x:Double x:Key="FontSizeHeadlineMedium">28</x:Double>
+    <x:Double x:Key="FontSizeHeadlineSmall">24</x:Double>
+    <x:Double x:Key="FontSizeTitleLarge">22</x:Double>
+    <x:Double x:Key="FontSizeTitleMedium">16</x:Double>
+    <x:Double x:Key="FontSizeTitleSmall">14</x:Double>
+    <x:Double x:Key="FontSizeBodyLarge">16</x:Double>
+    <x:Double x:Key="FontSizeBodyMedium">14</x:Double>
+    <x:Double x:Key="FontSizeBodySmall">12</x:Double>
+    <x:Double x:Key="FontSizeLabelLarge">14</x:Double>
+    <x:Double x:Key="FontSizeLabelMedium">12</x:Double>
+    <x:Double x:Key="FontSizeLabelSmall">11</x:Double>
+    <x:Double x:Key="FontSizeCaption">11</x:Double>
 
     <!-- Line Heights -->
-    <x:Double x:Key="LineHeightTight">1.2</x:Double>
-    <x:Double x:Key="LineHeightNormal">1.5</x:Double>
-    <x:Double x:Key="LineHeightRelaxed">1.75</x:Double>
+    <x:Double x:Key="LineHeightDisplayLarge">64</x:Double>
+    <x:Double x:Key="LineHeightDisplayMedium">52</x:Double>
+    <x:Double x:Key="LineHeightDisplaySmall">44</x:Double>
+    <x:Double x:Key="LineHeightHeadlineLarge">40</x:Double>
+    <x:Double x:Key="LineHeightHeadlineMedium">36</x:Double>
+    <x:Double x:Key="LineHeightHeadlineSmall">32</x:Double>
+    <x:Double x:Key="LineHeightTitleLarge">28</x:Double>
+    <x:Double x:Key="LineHeightTitleMedium">24</x:Double>
+    <x:Double x:Key="LineHeightTitleSmall">20</x:Double>
+    <x:Double x:Key="LineHeightBodyLarge">24</x:Double>
+    <x:Double x:Key="LineHeightBodyMedium">20</x:Double>
+    <x:Double x:Key="LineHeightBodySmall">16</x:Double>
+    <x:Double x:Key="LineHeightLabelLarge">20</x:Double>
+    <x:Double x:Key="LineHeightLabelMedium">16</x:Double>
+    <x:Double x:Key="LineHeightLabelSmall">16</x:Double>
+    <x:Double x:Key="LineHeightCaption">16</x:Double>
 
-    <!-- Letter Spacing -->
-    <x:Double x:Key="LetterSpacingTight">-0.02</x:Double>
-    <x:Double x:Key="LetterSpacingNormal">0</x:Double>
-    <x:Double x:Key="LetterSpacingWide">0.02</x:Double>
+    <!-- Font Weights -->
+    <FontWeight x:Key="FontWeightLight">300</FontWeight>
+    <FontWeight x:Key="FontWeightRegular">400</FontWeight>
+    <FontWeight x:Key="FontWeightMedium">500</FontWeight>
+    <FontWeight x:Key="FontWeightSemiBold">600</FontWeight>
+    <FontWeight x:Key="FontWeightBold">700</FontWeight>
 
-    <!-- TextBlock Styles -->
+    <!-- Text Styles -->
     <Style x:Key="DisplayLargeTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource SystemFontFamily}" />
-        <Setter Property="FontSize" Value="{StaticResource DisplayLargeSize}" />
-        <Setter Property="FontWeight" Value="{StaticResource FontWeightRegular}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightTight}" />
-        <Setter Property="CharacterSpacing" Value="{StaticResource LetterSpacingTight}" />
-        <Setter Property="Foreground" Value="{StaticResource OnBackgroundBrush}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyDefault}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeDisplayLarge}" />
+        <Setter Property="FontWeight" Value="{StaticResource FontWeightLight}" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightDisplayLarge}" />
+        <Setter Property="Foreground" Value="{StaticResource OnSurfaceBrush}" />
     </Style>
 
     <Style x:Key="DisplayMediumTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource SystemFontFamily}" />
-        <Setter Property="FontSize" Value="{StaticResource DisplayMediumSize}" />
-        <Setter Property="FontWeight" Value="{StaticResource FontWeightRegular}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightTight}" />
-        <Setter Property="CharacterSpacing" Value="{StaticResource LetterSpacingTight}" />
-        <Setter Property="Foreground" Value="{StaticResource OnBackgroundBrush}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyDefault}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeDisplayMedium}" />
+        <Setter Property="FontWeight" Value="{StaticResource FontWeightLight}" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightDisplayMedium}" />
+        <Setter Property="Foreground" Value="{StaticResource OnSurfaceBrush}" />
     </Style>
 
     <Style x:Key="DisplaySmallTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource SystemFontFamily}" />
-        <Setter Property="FontSize" Value="{StaticResource DisplaySmallSize}" />
-        <Setter Property="FontWeight" Value="{StaticResource FontWeightRegular}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightTight}" />
-        <Setter Property="CharacterSpacing" Value="{StaticResource LetterSpacingTight}" />
-        <Setter Property="Foreground" Value="{StaticResource OnBackgroundBrush}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyDefault}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeDisplaySmall}" />
+        <Setter Property="FontWeight" Value="{StaticResource FontWeightLight}" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightDisplaySmall}" />
+        <Setter Property="Foreground" Value="{StaticResource OnSurfaceBrush}" />
     </Style>
 
     <Style x:Key="HeadlineLargeTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource SystemFontFamily}" />
-        <Setter Property="FontSize" Value="{StaticResource HeadlineLargeSize}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyDefault}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeHeadlineLarge}" />
         <Setter Property="FontWeight" Value="{StaticResource FontWeightRegular}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightTight}" />
-        <Setter Property="CharacterSpacing" Value="{StaticResource LetterSpacingNormal}" />
-        <Setter Property="Foreground" Value="{StaticResource OnBackgroundBrush}" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightHeadlineLarge}" />
+        <Setter Property="Foreground" Value="{StaticResource OnSurfaceBrush}" />
     </Style>
 
     <Style x:Key="HeadlineMediumTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource SystemFontFamily}" />
-        <Setter Property="FontSize" Value="{StaticResource HeadlineMediumSize}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyDefault}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeHeadlineMedium}" />
         <Setter Property="FontWeight" Value="{StaticResource FontWeightRegular}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightTight}" />
-        <Setter Property="CharacterSpacing" Value="{StaticResource LetterSpacingNormal}" />
-        <Setter Property="Foreground" Value="{StaticResource OnBackgroundBrush}" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightHeadlineMedium}" />
+        <Setter Property="Foreground" Value="{StaticResource OnSurfaceBrush}" />
     </Style>
 
     <Style x:Key="HeadlineSmallTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource SystemFontFamily}" />
-        <Setter Property="FontSize" Value="{StaticResource HeadlineSmallSize}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyDefault}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeHeadlineSmall}" />
         <Setter Property="FontWeight" Value="{StaticResource FontWeightRegular}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightNormal}" />
-        <Setter Property="CharacterSpacing" Value="{StaticResource LetterSpacingNormal}" />
-        <Setter Property="Foreground" Value="{StaticResource OnBackgroundBrush}" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightHeadlineSmall}" />
+        <Setter Property="Foreground" Value="{StaticResource OnSurfaceBrush}" />
     </Style>
 
     <Style x:Key="TitleLargeTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource SystemFontFamily}" />
-        <Setter Property="FontSize" Value="{StaticResource TitleLargeSize}" />
-        <Setter Property="FontWeight" Value="{StaticResource FontWeightSemibold}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightNormal}" />
-        <Setter Property="CharacterSpacing" Value="{StaticResource LetterSpacingNormal}" />
-        <Setter Property="Foreground" Value="{StaticResource OnBackgroundBrush}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyDefault}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeTitleLarge}" />
+        <Setter Property="FontWeight" Value="{StaticResource FontWeightMedium}" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightTitleLarge}" />
+        <Setter Property="Foreground" Value="{StaticResource OnSurfaceBrush}" />
     </Style>
 
     <Style x:Key="TitleMediumTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource SystemFontFamily}" />
-        <Setter Property="FontSize" Value="{StaticResource TitleMediumSize}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyDefault}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeTitleMedium}" />
         <Setter Property="FontWeight" Value="{StaticResource FontWeightMedium}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightNormal}" />
-        <Setter Property="CharacterSpacing" Value="{StaticResource LetterSpacingWide}" />
-        <Setter Property="Foreground" Value="{StaticResource OnBackgroundBrush}" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightTitleMedium}" />
+        <Setter Property="Foreground" Value="{StaticResource OnSurfaceBrush}" />
     </Style>
 
     <Style x:Key="TitleSmallTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource SystemFontFamily}" />
-        <Setter Property="FontSize" Value="{StaticResource TitleSmallSize}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyDefault}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeTitleSmall}" />
         <Setter Property="FontWeight" Value="{StaticResource FontWeightMedium}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightNormal}" />
-        <Setter Property="CharacterSpacing" Value="{StaticResource LetterSpacingWide}" />
-        <Setter Property="Foreground" Value="{StaticResource OnBackgroundBrush}" />
-    </Style>
-
-    <Style x:Key="LabelLargeTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource SystemFontFamily}" />
-        <Setter Property="FontSize" Value="{StaticResource LabelLargeSize}" />
-        <Setter Property="FontWeight" Value="{StaticResource FontWeightMedium}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightNormal}" />
-        <Setter Property="CharacterSpacing" Value="{StaticResource LetterSpacingWide}" />
-        <Setter Property="Foreground" Value="{StaticResource OnSurfaceVariantBrush}" />
-    </Style>
-
-    <Style x:Key="LabelMediumTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource SystemFontFamily}" />
-        <Setter Property="FontSize" Value="{StaticResource LabelMediumSize}" />
-        <Setter Property="FontWeight" Value="{StaticResource FontWeightMedium}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightNormal}" />
-        <Setter Property="CharacterSpacing" Value="{StaticResource LetterSpacingWide}" />
-        <Setter Property="Foreground" Value="{StaticResource OnSurfaceVariantBrush}" />
-    </Style>
-
-    <Style x:Key="LabelSmallTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource SystemFontFamily}" />
-        <Setter Property="FontSize" Value="{StaticResource LabelSmallSize}" />
-        <Setter Property="FontWeight" Value="{StaticResource FontWeightMedium}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightNormal}" />
-        <Setter Property="CharacterSpacing" Value="{StaticResource LetterSpacingWide}" />
-        <Setter Property="Foreground" Value="{StaticResource OnSurfaceVariantBrush}" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightTitleSmall}" />
+        <Setter Property="Foreground" Value="{StaticResource OnSurfaceBrush}" />
     </Style>
 
     <Style x:Key="BodyLargeTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource SystemFontFamily}" />
-        <Setter Property="FontSize" Value="{StaticResource BodyLargeSize}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyDefault}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeBodyLarge}" />
         <Setter Property="FontWeight" Value="{StaticResource FontWeightRegular}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightNormal}" />
-        <Setter Property="CharacterSpacing" Value="{StaticResource LetterSpacingNormal}" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightBodyLarge}" />
         <Setter Property="Foreground" Value="{StaticResource OnSurfaceBrush}" />
     </Style>
 
     <Style x:Key="BodyMediumTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource SystemFontFamily}" />
-        <Setter Property="FontSize" Value="{StaticResource BodyMediumSize}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyDefault}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeBodyMedium}" />
         <Setter Property="FontWeight" Value="{StaticResource FontWeightRegular}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightNormal}" />
-        <Setter Property="CharacterSpacing" Value="{StaticResource LetterSpacingNormal}" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightBodyMedium}" />
         <Setter Property="Foreground" Value="{StaticResource OnSurfaceBrush}" />
     </Style>
 
     <Style x:Key="BodySmallTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource SystemFontFamily}" />
-        <Setter Property="FontSize" Value="{StaticResource BodySmallSize}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyDefault}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeBodySmall}" />
         <Setter Property="FontWeight" Value="{StaticResource FontWeightRegular}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightNormal}" />
-        <Setter Property="CharacterSpacing" Value="{StaticResource LetterSpacingNormal}" />
-        <Setter Property="Foreground" Value="{StaticResource OnSurfaceVariantBrush}" />
-    </Style>
-
-    <Style x:Key="MonospaceTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource MonospaceFontFamily}" />
-        <Setter Property="FontSize" Value="{StaticResource BodyMediumSize}" />
-        <Setter Property="FontWeight" Value="{StaticResource FontWeightRegular}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightNormal}" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightBodySmall}" />
         <Setter Property="Foreground" Value="{StaticResource OnSurfaceBrush}" />
     </Style>
 
-    <Style x:Key="MonospaceSmallTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource MonospaceFontFamily}" />
-        <Setter Property="FontSize" Value="{StaticResource BodySmallSize}" />
+    <Style x:Key="LabelLargeTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyDefault}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeLabelLarge}" />
+        <Setter Property="FontWeight" Value="{StaticResource FontWeightMedium}" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightLabelLarge}" />
+        <Setter Property="Foreground" Value="{StaticResource OnSurfaceBrush}" />
+    </Style>
+
+    <Style x:Key="LabelMediumTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyDefault}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeLabelMedium}" />
+        <Setter Property="FontWeight" Value="{StaticResource FontWeightMedium}" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightLabelMedium}" />
+        <Setter Property="Foreground" Value="{StaticResource OnSurfaceBrush}" />
+    </Style>
+
+    <Style x:Key="LabelSmallTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyDefault}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeLabelSmall}" />
+        <Setter Property="FontWeight" Value="{StaticResource FontWeightMedium}" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightLabelSmall}" />
+        <Setter Property="Foreground" Value="{StaticResource OnSurfaceBrush}" />
+    </Style>
+
+    <Style x:Key="CaptionTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyDefault}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
         <Setter Property="FontWeight" Value="{StaticResource FontWeightRegular}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightNormal}" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightCaption}" />
         <Setter Property="Foreground" Value="{StaticResource OnSurfaceVariantBrush}" />
     </Style>
 
+    <!-- Monospace Styles -->
+    <Style x:Key="MonospaceTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyMonospace}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeBodySmall}" />
+        <Setter Property="Foreground" Value="{StaticResource OnSurfaceVariantBrush}" />
+    </Style>
 </ResourceDictionary>

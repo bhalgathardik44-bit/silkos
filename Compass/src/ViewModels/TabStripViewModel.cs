@@ -3,7 +3,6 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
 using Compass.Core;
 using Compass.Models;
 using Compass.Services;
@@ -29,18 +28,26 @@ public sealed partial class TabStripViewModel : ObservableObject
         _tabManager.TabAdded += OnTabAdded;
         _tabManager.TabRemoved += OnTabRemoved;
         _tabManager.ActiveTabChanged += OnActiveTabChanged;
+        _tabManager.TabUpdated += OnTabUpdated;
+
+        NewTabCommand = new RelayCommand(() => _tabManager.CreateTab("compass:start"));
+        CloseTabCommand = new RelayCommand<TabViewModel>(vm => { if (vm != null) _tabManager.CloseTab(vm.Tab); });
+        PinTabCommand = new RelayCommand<TabViewModel>(vm => { if (vm != null) { if (vm.Tab.IsPinned) _tabManager.UnpinTab(vm.Tab); else _tabManager.PinTab(vm.Tab); } });
+        MuteTabCommand = new RelayCommand<TabViewModel>(vm => { if (vm != null) { if (vm.Tab.IsMuted) _tabManager.UnmuteTab(vm.Tab); else _tabManager.MuteTab(vm.Tab); } });
+        DuplicateTabCommand = new RelayCommand<TabViewModel>(vm => { if (vm != null) _tabManager.DuplicateTab(vm.Tab); });
+        ReopenClosedTabCommand = new RelayCommand(() => _tabManager.ReopenClosedTab());
+        ShowTabOverviewCommand = new RelayCommand(() => { /* Handled by MainViewModel */ });
+        MoveTabCommand = new RelayCommand<MoveTabArgs>(args => { if (args != null) _tabManager.MoveTab(args.Tab.Tab, args.TargetIndex); });
     }
 
-    public void Initialize(TabContentHost tabContentHost)
-    {
-        _tabContentHost = tabContentHost;
-        
-        // Add existing tabs
-        foreach (var tab in _tabManager.Tabs)
-        {
-            AddTab(tab);
-        }
-    }
+    public RelayCommand NewTabCommand { get; }
+    public RelayCommand<TabViewModel> CloseTabCommand { get; }
+    public RelayCommand<TabViewModel> PinTabCommand { get; }
+    public RelayCommand<TabViewModel> MuteTabCommand { get; }
+    public RelayCommand<TabViewModel> DuplicateTabCommand { get; }
+    public RelayCommand ReopenClosedTabCommand { get; }
+    public RelayCommand ShowTabOverviewCommand { get; }
+    public RelayCommand<MoveTabArgs> MoveTabCommand { get; }
 
     [ObservableProperty]
     public partial ObservableCollection<TabViewModel> Tabs { get; set; } = new();
@@ -48,38 +55,23 @@ public sealed partial class TabStripViewModel : ObservableObject
     [ObservableProperty]
     public partial TabViewModel? ActiveTabViewModel { get; set; }
 
-    [ObservableProperty]
-    public partial bool IsCompactMode { get; set; } = true;
+    public IEnumerable<TabViewModel> PinnedTabs => Tabs.Where(t => t.Tab.IsPinned).OrderBy(t => t.Tab.Index);
+    public IEnumerable<TabViewModel> RegularTabs => Tabs.Where(t => !t.Tab.IsPinned).OrderBy(t => t.Tab.Index);
 
-    public partial class TabViewModel : ObservableObject
+    public void Initialize(TabContentHost tabContentHost)
     {
-        public Tab Tab { get; }
-
-        public TabViewModel(Tab tab)
+        _tabContentHost = tabContentHost;
+        
+        foreach (var tab in _tabManager.Tabs)
         {
-            Tab = tab;
-            tab.PropertyChanged += OnTabPropertyChanged;
+            AddTab(tab);
         }
+    }
 
-        public string Title => Tab.Title;
-        public string? FaviconUrl => Tab.FaviconUrl;
-        public byte[]? FaviconData => Tab.FaviconData;
-        public bool IsPinned => Tab.IsPinned;
-        public bool IsActive => Tab.IsActive;
-        public bool IsLoading => Tab.IsLoading;
-        public double LoadProgress => Tab.LoadProgress;
-        public bool HasAudio => Tab.HasAudio;
-        public bool IsMuted => Tab.IsMuted;
-
-        private void OnTabPropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName is nameof(Tab.Title) or nameof(Tab.FaviconUrl) or nameof(Tab.FaviconData) 
-                or nameof(Tab.IsPinned) or nameof(Tab.IsActive) or nameof(Tab.IsLoading) 
-                or nameof(Tab.LoadProgress) or nameof(Tab.HasAudio) or nameof(Tab.IsMuted))
-            {
-                OnPropertyChanged(e.PropertyName);
-            }
-        }
+    public void UpdateActiveTab(Tab? tab)
+    {
+        if (tab == null) return;
+        ActiveTabViewModel = Tabs.FirstOrDefault(t => t.Tab == tab);
     }
 
     private void OnTabAdded(object? sender, TabEventArgs e)
@@ -109,17 +101,33 @@ public sealed partial class TabStripViewModel : ObservableObject
         {
             ActiveTabViewModel.OnPropertyChanged(nameof(TabViewModel.IsActive));
         }
+
+        // Update tab content host
+        _tabContentHost?.SwitchToTab(e.NewTab);
+    }
+
+    private void OnTabUpdated(object? sender, TabEventArgs e)
+    {
+        // Force UI update for properties like IsLoading, LoadProgress, etc.
+        var tabVm = Tabs.FirstOrDefault(t => t.Tab == e.Tab);
+        tabVm?.OnPropertyChanged(nameof(TabViewModel.IsLoading));
+        tabVm?.OnPropertyChanged(nameof(TabViewModel.LoadProgress));
+        tabVm?.OnPropertyChanged(nameof(TabViewModel.HasAudio));
+        tabVm?.OnPropertyChanged(nameof(TabViewModel.IsMuted));
     }
 
     private void AddTab(Tab tab)
     {
         var tabVm = new TabViewModel(tab);
         
-        // Insert at correct position (pinned tabs first)
-        var insertIndex = Tabs.Count(t => !t.Tab.IsPinned);
+        int insertIndex;
         if (tab.IsPinned)
         {
             insertIndex = Tabs.Count(t => t.Tab.IsPinned);
+        }
+        else
+        {
+            insertIndex = Tabs.Count;
         }
         
         Tabs.Insert(insertIndex, tabVm);
@@ -128,60 +136,39 @@ public sealed partial class TabStripViewModel : ObservableObject
         {
             ActiveTabViewModel = tabVm;
         }
+
+        OnPropertyChanged(nameof(PinnedTabs));
+        OnPropertyChanged(nameof(RegularTabs));
+    }
+}
+
+public partial class TabViewModel : ObservableObject
+{
+    public Tab Tab { get; }
+
+    public TabViewModel(Tab tab)
+    {
+        Tab = tab;
+        tab.PropertyChanged += OnTabPropertyChanged;
     }
 
-    public void UpdateActiveTab(Tab? tab)
-    {
-        if (tab == null) return;
-        
-        ActiveTabViewModel = Tabs.FirstOrDefault(t => t.Tab == tab);
-    }
+    public string Title => Tab.Title;
+    public string? FaviconUrl => Tab.FaviconUrl;
+    public byte[]? FaviconData => Tab.FaviconData;
+    public bool IsPinned => Tab.IsPinned;
+    public bool IsActive => Tab.IsActive;
+    public bool IsLoading => Tab.IsLoading;
+    public double LoadProgress => Tab.LoadProgress;
+    public bool HasAudio => Tab.HasAudio;
+    public bool IsMuted => Tab.IsMuted;
 
-    [RelayCommand]
-    private void ActivateTab(TabViewModel tabVm)
+    private void OnTabPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        _tabManager.ActivateTab(tabVm.Tab);
-    }
-
-    [RelayCommand]
-    private void CloseTab(TabViewModel tabVm)
-    {
-        _tabManager.CloseTab(tabVm.Tab);
-    }
-
-    [RelayCommand]
-    private void PinTab(TabViewModel tabVm)
-    {
-        if (tabVm.Tab.IsPinned)
-            _tabManager.UnpinTab(tabVm.Tab);
-        else
-            _tabManager.PinTab(tabVm.Tab);
-    }
-
-    [RelayCommand]
-    private void MuteTab(TabViewModel tabVm)
-    {
-        if (tabVm.Tab.IsMuted)
-            _tabManager.UnmuteTab(tabVm.Tab);
-        else
-            _tabManager.MuteTab(tabVm.Tab);
-    }
-
-    [RelayCommand]
-    private void DuplicateTab(TabViewModel tabVm)
-    {
-        _tabManager.DuplicateTab(tabVm.Tab);
-    }
-
-    [RelayCommand]
-    private void ReopenClosedTab()
-    {
-        _tabManager.ReopenClosedTab();
-    }
-
-    [RelayCommand]
-    private void ShowTabContextMenu(TabViewModel tabVm, object parameter)
-    {
-        // Show context menu for tab
+        if (e.PropertyName is nameof(Tab.Title) or nameof(Tab.FaviconUrl) or nameof(Tab.FaviconData) 
+            or nameof(Tab.IsPinned) or nameof(Tab.IsActive) or nameof(Tab.IsLoading) 
+            or nameof(Tab.LoadProgress) or nameof(Tab.HasAudio) or nameof(Tab.IsMuted))
+        {
+            OnPropertyChanged(e.PropertyName);
+        }
     }
 }

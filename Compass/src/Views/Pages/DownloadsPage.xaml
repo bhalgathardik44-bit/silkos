@@ -11,95 +11,80 @@
 
     <Page.Resources>
         <converters:BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+        <converters:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVisConverter" />
     </Page.Resources>
 
     <Grid Margin="24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="0,0,0,24">
-            <TextBlock Text="Downloads" Style="{StaticResource DisplaySmallTextStyle}" FontWeight="Light" VerticalAlignment="Center" />
-            <Button Content="Clear Completed" Style="{StaticResource OutlineButtonStyle}" Padding="12,8" Click="OnClearCompletedClick" />
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Spacing="8" Margin="0,0,0,24">
+            <TextBlock Text="Downloads" Style="{StaticResource DisplaySmallTextStyle}" FontWeight="Light" />
+            <TextBlock Text="Manage your downloads" Style="{StaticResource BodyMediumTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
         </StackPanel>
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel Spacing="24">
-                <!-- Active Downloads -->
-                <StackPanel Spacing="12" Visibility="{Binding ActiveDownloads.Count, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
-                    <TextBlock Text="In Progress" Style="{StaticResource TitleSmallTextStyle}" FontWeight="Medium" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                    <ItemsControl ItemsSource="{Binding ActiveDownloads, Mode=OneWay}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:DownloadService+DownloadItem">
-                                <Border Background="{ThemeResource SurfaceBrush}"
-                                    BorderBrush="{ThemeResource OutlineBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="8"
-                                    Padding="16"
-                                    Effect="{StaticResource Elevation1Shadow}">
-                                    <Grid RowDefinitions="Auto,Auto" RowSpacing="12">
-                                        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
-                                            <FontIcon Glyph="{x:Bind MimeType, Converter={StaticResource MimeTypeToIconConverter}, Mode=OneWay}" FontSize="24" Foreground="{ThemeResource PrimaryBrush}" VerticalAlignment="Top" />
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Text="{x:Bind FileName}" Style="{StaticResource BodyMediumTextStyle}" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{x:Bind Url, Converter={StaticResource UrlToDomainConverter}, Mode=OneWay}" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                                <TextBlock Text="{x:Bind State, Mode=OneWay}" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                                            </StackPanel>
-                                        </Grid>
+        <!-- Toolbar -->
+        <Border Grid.Row="1" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,16">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                <FontIcon Glyph="\uE721" FontSize="18" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                <AutoSuggestBox x:Name="SearchBox" Grid.Column="1" PlaceholderText="Search downloads..." Style="{StaticResource SafariAutoSuggestBoxStyle}" VerticalAlignment="Center" MaxWidth="400"
+                    TextChanged="OnSearchTextChanged" />
+                <Button Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}" Content="Open Folder" Click="OnOpenFolderClick" Padding="12,8" />
+                <Button Grid.Column="3" Style="{StaticResource SecondaryButtonStyle}" Content="Clear Completed" Click="OnClearCompletedClick" Padding="12,8" Visibility="{Binding HasCompletedDownloads, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+            </Grid>
+        </Border>
 
-                                        <ProgressBar Grid.Row="1"
-                                            Value="{x:Bind Progress, Mode=OneWay}"
-                                            Maximum="1"
-                                            Height="4"
-                                            Foreground="{ThemeResource PrimaryBrush}"
-                                            Background="{ThemeResource SurfaceVariantBrush}"
-                                            BorderThickness="0"
-                                            Style="{StaticResource SafariProgressBarStyle}"
-                                            Visibility="{x:Bind State, Converter={StaticResource IsInProgressConverter}, Mode=OneWay}" />
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
+        <!-- Downloads List -->
+        <Border Grid.Row="2" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8">
+            <Grid RowDefinitions="Auto,*" RowSpacing="0">
+                <!-- Active Downloads Header -->
+                <Border Grid.Row="0" Background="{ThemeResource SurfaceVariantBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="0,0,0,1" Padding="16,12" CornerRadius="8,8,0,0" Visibility="{Binding HasActiveDownloads, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
+                    <TextBlock Text="Downloading" Style="{StaticResource TitleSmallTextStyle}" FontWeight="Medium" />
+                </Border>
 
-                <!-- Completed Downloads -->
-                <StackPanel Spacing="12" Visibility="{Binding RecentDownloads.Count, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
-                    <TextBlock Text="Completed" Style="{StaticResource TitleSmallTextStyle}" FontWeight="Medium" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                    <ItemsControl ItemsSource="{Binding RecentDownloads, Mode=OneWay}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:DownloadService+DownloadItem">
-                                <Border Background="{ThemeResource SurfaceBrush}"
-                                    BorderBrush="{ThemeResource OutlineBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="8"
-                                    Padding="16"
-                                    Effect="{StaticResource Elevation1Shadow}"
-                                    Visibility="{x:Bind State, Converter={StaticResource IsCompletedConverter}, Mode=OneWay}">
-                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
-                                        <FontIcon Glyph="{x:Bind MimeType, Converter={StaticResource MimeTypeToIconConverter}, Mode=OneWay}" FontSize="24" Foreground="{ThemeResource PrimaryBrush}" VerticalAlignment="Center" />
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock Text="{x:Bind FileName}" Style="{StaticResource BodyMediumTextStyle}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{x:Bind Url, Converter={StaticResource UrlToDomainConverter}, Mode=OneWay}" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{x:Bind EndTime, Converter={StaticResource DateTimeToRelativeStringConverter}, Mode=OneWay}" Style="{StaticResource LabelSmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                            <Button Content="Open" Style="{StaticResource PrimaryButtonStyle}" Padding="12,6" Click="OnOpenClick" Tag="{x:Bind}" />
-                                            <Button Content="Show in Folder" Style="{StaticResource SecondaryButtonStyle}" Padding="12,6" Click="OnShowInFolderClick" Tag="{x:Bind}" />
-                                            <Button Style="{StaticResource ToolbarButtonStyle}" Padding="8" ToolTipService.ToolTip="Remove" Click="OnRemoveClick" Tag="{x:Bind}">
-                                                <FontIcon Glyph="\uE711" FontSize="12" />
-                                            </Button>
-                                        </StackPanel>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </StackPanel>
-        </ScrollViewer>
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="16">
+                    <StackPanel Spacing="16">
+                        <!-- Active Downloads -->
+                        <ItemsControl x:Name="ActiveDownloads" ItemsSource="{Binding ActiveDownloads, Mode=OneWay}" Visibility="{Binding HasActiveDownloads, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DownloadItemControl DataContext="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Completed Downloads Header -->
+                        <Border Background="{ThemeResource SurfaceVariantBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="0,0,0,1" Padding="16,12" CornerRadius="8,8,0,0" Visibility="{Binding HasCompletedDownloads, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" Margin="0,8,0,0">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                <TextBlock Grid.Column="0" Text="Completed" Style="{StaticResource TitleSmallTextStyle}" FontWeight="Medium" />
+                                <Button Grid.Column="2" Style="{StaticResource ToolbarButtonStyle}" Width="32" Height="32" Padding="0" Click="OnClearCompletedClick" ToolTipService.ToolTip="Clear Completed">
+                                    <FontIcon Glyph="\uE74D" FontSize="14" />
+                                </Button>
+                            </Grid>
+                        </Border>
+
+                        <!-- Completed Downloads -->
+                        <ItemsControl x:Name="CompletedDownloads" ItemsSource="{Binding CompletedDownloads, Mode=OneWay}" Visibility="{Binding HasCompletedDownloads, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DownloadItemControl DataContext="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Empty State -->
+                        <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" Margin="0,64" Visibility="Collapsed">
+                            <FontIcon Glyph="\uE896" FontSize="48" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                            <TextBlock Text="No Downloads" Style="{StaticResource TitleMediumTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" HorizontalAlignment="Center" />
+                            <TextBlock Text="Your downloads will appear here" Style="{StaticResource BodyMediumTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Border>
     </Grid>
 </Page>

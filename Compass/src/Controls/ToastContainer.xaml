@@ -7,87 +7,78 @@
     xmlns:vm="using:Compass.ViewModels"
     xmlns:converters="using:Compass.Converters"
     mc:Ignorable="d"
-    d:DesignWidth="360"
-    d:DesignHeight="400">
+    d:DesignWidth="400"
+    d:DesignHeight="600">
 
     <UserControl.Resources>
         <converters:BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
     </UserControl.Resources>
 
-    <ItemsControl x:Name="ToastsList"
-        ItemsSource="{Binding Toasts, Mode=OneWay}">
-        <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-                <StackPanel Spacing="8" VerticalAlignment="Top" />
-            </ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:NotificationService+ToastNotification">
-                <Border x:Name="ToastBorder"
-                    Background="{ThemeResource SurfaceBrush}"
-                    BorderBrush="{ThemeResource OutlineBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Padding="12"
-                    MinWidth="320"
-                    MaxWidth="400"
-                    Effect="{StaticResource Elevation3Shadow}"
-                    RenderTransformOrigin="0.5,0.5"
-                    Loaded="OnToastLoaded"
-                    Unloaded="OnToastUnloaded">
-                    <Border.RenderTransform>
-                        <TranslateTransform x:Name="ToastTranslate" X="400" />
-                    </Border.RenderTransform>
+    <Grid x:Name="RootGrid">
+        <ItemsControl x:Name="ToastsList" ItemsSource="{Binding Toasts, Mode=OneWay}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel x:Name="ToastsPanel" Spacing="8" VerticalAlignment="Bottom" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border x:Name="ToastBorder"
+                        Background="{ThemeResource SurfaceBrush}"
+                        BorderBrush="{ThemeResource OutlineBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="16"
+                        MinWidth="320"
+                        MaxWidth="480"
+                        RenderTransformOrigin="0.5,0.5"
+                        Tag="{Binding}">
+                        <Border.RenderTransform>
+                            <CompositeTransform x:Name="ToastTransform" TranslateX="400" />
+                        </Border.RenderTransform>
+                        <Border.Resources>
+                            <Storyboard x:Key="ToastEnterStoryboard">
+                                <DoubleAnimation Storyboard.TargetName="ToastTransform" Storyboard.TargetProperty="TranslateX" From="400" To="0" Duration="0:0:0.3">
+                                    <DoubleAnimation.EasingFunction>
+                                        <CubicEase EasingMode="EaseOut" />
+                                    </DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetName="ToastBorder" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.2" />
+                            </Storyboard>
+                            <Storyboard x:Key="ToastExitStoryboard">
+                                <DoubleAnimation Storyboard.TargetName="ToastTransform" Storyboard.TargetProperty="TranslateX" From="0" To="400" Duration="0:0:0.25">
+                                    <DoubleAnimation.EasingFunction>
+                                        <CubicEase EasingMode="EaseIn" />
+                                    </DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetName="ToastBorder" Storyboard.TargetProperty="Opacity" From="1" To="0" Duration="0:0:0.2" />
+                            </Storyboard>
+                        </Border.Resources>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <!-- Icon -->
+                            <Grid x:Name="IconGrid" Grid.Column="0" Width="24" Height="24" VerticalAlignment="Top">
+                                <Ellipse Fill="{Binding IconBackground, Mode=OneWay}" />
+                                <FontIcon Glyph="{Binding Icon, Mode=OneWay}" FontSize="12" Foreground="{Binding IconForeground, Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
 
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" RowDefinitions="Auto,Auto" RowSpacing="8">
-                        <!-- Icon -->
-                        <FontIcon Grid.Row="0" Grid.Column="0" Grid.RowSpan="2"
-                            Glyph="{x:Bind Icon, Converter={StaticResource ToastTypeToIconConverter}, Mode=OneWay}"
-                            FontSize="20"
-                            Foreground="{x:Bind Type, Converter={StaticResource ToastTypeToBrushConverter}, Mode=OneWay}"
-                            VerticalAlignment="Top"
-                            Margin="0,2,0,0" />
+                            <!-- Content -->
+                            <StackPanel Grid.Column="1" Spacing="4" MinWidth="0">
+                                <TextBlock Text="{Binding Title, Mode=OneWay}" Style="{StaticResource BodyMediumTextStyle}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Message, Mode=OneWay}" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="3" Visibility="{Binding Message, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                                <ProgressBar x:Name="ProgressBar" Value="{Binding Progress, Mode=OneWay}" Maximum="1" Height="4" Foreground="{ThemeResource PrimaryBrush}" Background="Transparent" BorderThickness="0" Visibility="{Binding ShowProgress, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                            </StackPanel>
 
-                        <!-- Content -->
-                        <StackPanel Grid.Row="0" Grid.Column="1" Grid.RowSpan="2" Orientation="Vertical" Spacing="4">
-                            <TextBlock Text="{x:Bind Title}" Style="{StaticResource LabelMediumTextStyle}" FontWeight="Semibold" />
-                            <TextBlock Text="{x:Bind Message}" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextWrapping="Wrap" />
-                        </StackPanel>
-
-                        <!-- Actions -->
-                        <StackPanel Grid.Row="0" Grid.Column="2" Grid.RowSpan="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <Button x:Name="ActionButton"
-                                Content="{x:Bind ActionLabel}"
-                                Style="{StaticResource PrimaryButtonStyle}"
-                                Padding="12,6"
-                                Visibility="{x:Bind ActionLabel, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}"
-                                Click="OnActionClick"
-                                Tag="{x:Bind}" />
-                            <Button x:Name="DismissButton"
-                                Style="{StaticResource ToolbarButtonStyle}"
-                                Padding="8"
-                                MinWidth="32"
-                                MinHeight="32"
-                                Visibility="{x:Bind IsDismissible, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}"
-                                Click="OnDismissClick"
-                                Tag="{x:Bind}">
-                                <FontIcon Glyph="\uE711" FontSize="12" />
-                            </Button>
-                        </StackPanel>
-
-                        <!-- Progress Bar for Undo Toast -->
-                        <ProgressBar Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3"
-                            Height="2"
-                            Value="{x:Bind Progress, Mode=OneWay}"
-                            Maximum="1"
-                            Foreground="{ThemeResource PrimaryBrush}"
-                            Background="Transparent"
-                            BorderThickness="0"
-                            Visibility="{x:Bind Type, Converter={StaticResource IsUndoTypeConverter}, Mode=OneWay}"
-                            Style="{StaticResource SafariProgressBarStyle}" />
-                    </Grid>
-                </Border>
-            </DataTemplate>
-        </ItemsControl.ItemTemplate>
-    </ItemsControl>
+                            <!-- Actions -->
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
+                                <Button x:Name="ActionButton" Style="{StaticResource ToolbarButtonStyle}" Content="{Binding ActionText, Mode=OneWay}" Tag="{Binding}" Click="OnActionClick" Visibility="{Binding ActionText, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" Padding="8,4" />
+                                <Button x:Name="DismissButton" Style="{StaticResource ToolbarButtonStyle}" Width="28" Height="28" Padding="0" Tag="{Binding}" Click="OnDismissClick" ToolTipService.ToolTip="Dismiss">
+                                    <FontIcon Glyph="\uE711" FontSize="10" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </Grid>
 </UserControl>

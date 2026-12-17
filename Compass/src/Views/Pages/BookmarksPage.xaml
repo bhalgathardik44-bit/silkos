@@ -11,71 +11,151 @@
 
     <Page.Resources>
         <converters:BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+        <converters:ByteArrayToImageSourceConverter x:Key="ByteArrayToImageSourceConverter" />
     </Page.Resources>
 
     <Grid Margin="24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="0,0,0,24">
-            <TextBlock Text="Bookmarks" Style="{StaticResource DisplaySmallTextStyle}" FontWeight="Light" VerticalAlignment="Center" />
-            <Button Content="Add Bookmark" Style="{StaticResource PrimaryButtonStyle}" Padding="12,8" Click="OnAddBookmarkClick" />
-            <Button Content="Import" Style="{StaticResource SecondaryButtonStyle}" Padding="12,8" Click="OnImportClick" />
-            <Button Content="Export" Style="{StaticResource SecondaryButtonStyle}" Padding="12,8" Click="OnExportClick" />
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Spacing="8" Margin="0,0,0,24">
+            <TextBlock Text="Bookmarks" Style="{StaticResource DisplaySmallTextStyle}" FontWeight="Light" />
+            <TextBlock Text="Manage your bookmarks and folders" Style="{StaticResource BodyMediumTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
         </StackPanel>
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <ItemsControl ItemsSource="{Binding Bookmarks, Mode=OneWay}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:SidebarViewModel+BookmarkFolderItem">
-                        <StackPanel Margin="0,0,0,16">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,0,0,8">
-                                <FontIcon Glyph="{x:Bind Folder.IsFavorites, Converter={StaticResource BoolToFavoritesIconConverter}, Mode=OneWay}"
-                                    FontSize="18" Foreground="{ThemeResource PrimaryBrush}" VerticalAlignment="Center" />
-                                <TextBlock Text="{x:Bind Folder.Title}" Style="{StaticResource TitleSmallTextStyle}" FontWeight="Medium" VerticalAlignment="Center" />
-                                <Button Style="{StaticResource ToolbarButtonStyle}" Padding="8" ToolTipService.ToolTip="Add bookmark" Click="OnAddBookmarkToFolderClick" Tag="{x:Bind}">
-                                    <FontIcon Glyph="\uE710" FontSize="14" />
-                                </Button>
-                            </Grid>
+        <!-- Toolbar -->
+        <Border Grid.Row="1" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,16">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="12">
+                <FontIcon Glyph="\uE721" FontSize="18" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                <AutoSuggestBox x:Name="SearchBox" Grid.Column="1" PlaceholderText="Search bookmarks..." Style="{StaticResource SafariAutoSuggestBoxStyle}" VerticalAlignment="Center" MaxWidth="400"
+                    TextChanged="OnSearchTextChanged" />
+                <Button Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}" Content="Import" Click="OnImportClick" Padding="12,8" />
+                <Button Grid.Column="3" Style="{StaticResource SecondaryButtonStyle}" Content="Export" Click="OnExportClick" Padding="12,8" />
+                <Button Grid.Column="4" Style="{StaticResource PrimaryButtonStyle}" Content="New Folder" Click="OnNewFolderClick" Padding="12,8" />
+            </Grid>
+        </Border>
 
-                            <ItemsControl ItemsSource="{x:Bind Children, Mode=OneWay}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border Background="{ThemeResource SurfaceBrush}"
-                                            BorderBrush="{ThemeResource OutlineBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="8"
-                                            Padding="12"
-                                            Margin="0,0,0,8"
-                                            Effect="{StaticResource Elevation1Shadow}"
-                                            Tapped="OnBookmarkItemTapped"
-                                            Tag="{Binding}">
-                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                                <FontIcon Glyph="{Binding Icon, Mode=OneWay}" FontSize="18" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
-                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding Title, Mode=OneWay}" Style="{StaticResource BodyMediumTextStyle}" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding Url, Mode=OneWay}" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" />
-                                                </StackPanel>
-                                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                                    <CheckBox IsChecked="{Binding IsFavorite, Mode=TwoWay}" Style="{StaticResource SafariCheckBoxStyle}" />
-                                                    <Button Style="{StaticResource ToolbarButtonStyle}" Padding="8" ToolTipService.ToolTip="Edit" Click="OnEditBookmarkClick" Tag="{Binding}">
-                                                        <FontIcon Glyph="\uE70F" FontSize="12" />
-                                                    </Button>
-                                                    <Button Style="{StaticResource ToolbarButtonStyle}" Padding="8" ToolTipService.ToolTip="Delete" Click="OnDeleteBookmarkClick" Tag="{Binding}">
-                                                        <FontIcon Glyph="\uE74D" FontSize="12" />
-                                                    </Button>
-                                                </StackPanel>
+        <!-- Bookmarks Tree -->
+        <Grid Grid.Row="2" ColumnDefinitions="300,*" ColumnSpacing="16">
+            <!-- Sidebar: Folder Tree -->
+            <Border Grid.Column="0" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="8">
+                <TreeView x:Name="FolderTree" ItemsSource="{Binding BookmarkTree}" MinHeight="400">
+                    <TreeView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:BookmarkFolder">
+                            <TreeViewItem ItemsSource="{x:Bind Children}" IsExpanded="True">
+                                <StackPanel Orientation="Horizontal" Spacing="10" Margin="4,6">
+                                    <FontIcon Glyph="{x:Bind IsSpecial, Converter={StaticResource FolderIconConverter}, Mode=OneWay}" FontSize="16" Foreground="{x:Bind IsSpecial, Converter={StaticResource FolderColorConverter}, Mode=OneWay}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyMediumTextStyle}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{x:Bind Bookmarks.Count, StringFormat='({0})'}" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" Margin="8,0,0,0" Visibility="{x:Bind Bookmarks.Count, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                                </StackPanel>
+                            </TreeViewItem>
+                        </DataTemplate>
+                    </TreeView.ItemTemplate>
+                    <TreeView.ItemContainerStyle>
+                        <Style TargetType="TreeViewItem">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="TreeViewItem">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="*" />
+                                            </Grid.RowDefinitions>
+                                            <ContentPresenter x:Name="HeaderPresenter" Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" Padding="4,4" />
+                                            <ItemsPresenter x:Name="ItemsPresenter" Grid.Row="1" Visibility="Collapsed" Margin="20,0,0,0" />
+                                            <VisualStateManager.VisualStateGroups>
+                                                <VisualStateGroup x:Name="ExpansionStates">
+                                                    <VisualState x:Name="Expanded">
+                                                        <VisualState.Setters>
+                                                            <Setter Target="ItemsPresenter.Visibility" Value="Visible" />
+                                                        </VisualState.Setters>
+                                                    </VisualState>
+                                                    <VisualState x:Name="Collapsed" />
+                                                </VisualStateGroup>
+                                            </VisualStateManager.VisualStateGroups>
+                                        </Grid>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </TreeView.ItemContainerStyle>
+                </TreeView>
+            </Border>
+
+            <!-- Content: Bookmarks List -->
+            <Border Grid.Column="1" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8">
+                <Grid RowDefinitions="Auto,*" RowSpacing="0">
+                    <Border Grid.Row="0" Background="{ThemeResource SurfaceVariantBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="0,0,0,1" Padding="16,12" CornerRadius="8,8,0,0">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <TextBlock Grid.Column="0" x:Name="FolderTitle" Text="Select a folder" Style="{StaticResource TitleMediumTextStyle}" FontWeight="Medium" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                                <Button Style="{StaticResource SecondaryButtonStyle}" Content="Add Bookmark" Click="OnAddBookmarkClick" Padding="12,8" />
+                                <Button Style="{StaticResource SecondaryButtonStyle}" Content="New Folder" Click="OnNewSubFolderClick" Padding="12,8" />
+                                <Button Style="{StaticResource ToolbarButtonStyle}" Width="36" Height="36" Padding="0" Click="OnEditFolderClick" ToolTipService.ToolTip="Edit Folder">
+                                    <FontIcon Glyph="\uE70F" FontSize="14" />
+                                </Button>
+                                <Button Style="{StaticResource ToolbarButtonStyle}" Width="36" Height="36" Padding="0" Click="OnDeleteFolderClick" ToolTipService.ToolTip="Delete Folder">
+                                    <FontIcon Glyph="\uE74D" FontSize="14" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="16">
+                        <ItemsControl x:Name="BookmarksGrid" ItemsSource="{Binding CurrentFolderBookmarks, Mode=OneWay}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="4" ItemWidth="280" ItemHeight="100" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:Bookmark">
+                                    <Border Background="{ThemeResource SurfaceVariantBrush}" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Margin="4" Padding="12" ContextFlyout="{StaticResource BookmarkFlyout}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                            <Grid Width="40" Height="40" VerticalAlignment="Center" Grid.Column="0" CornerRadius="6" Background="{ThemeResource SurfaceBrush}">
+                                                <Image Source="{x:Bind FaviconUrl, Converter={StaticResource ByteArrayToImageSourceConverter}, Mode=OneWay}" Width="28" Height="28" Stretch="Uniform" Visibility="{x:Bind FaviconUrl, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                                                <FontIcon Glyph="\uE734" FontSize="18" Foreground="{ThemeResource OnSurfaceVariantBrush}" Visibility="{x:Bind FaviconUrl, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}" />
                                             </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
+                                            <StackPanel Grid.Column="1" Spacing="2" MinWidth="0">
+                                                <TextBlock Text="{x:Bind Title}" Style="{StaticResource BodyMediumTextStyle}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{x:Bind Url}" Style="{StaticResource CaptionTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                <Button Style="{StaticResource ToolbarButtonStyle}" Width="32" Height="32" Padding="0" Tag="{x:Bind}" Click="OnOpenBookmarkClick" ToolTipService.ToolTip="Open">
+                                                    <FontIcon Glyph="\uE739" FontSize="12" />
+                                                </Button>
+                                                <Button Style="{StaticResource ToolbarButtonStyle}" Width="32" Height="32" Padding="0" Tag="{x:Bind}" Click="OnEditBookmarkClick" ToolTipService.ToolTip="Edit">
+                                                    <FontIcon Glyph="\uE70F" FontSize="12" />
+                                                </Button>
+                                                <Button Style="{StaticResource ToolbarButtonStyle}" Width="32" Height="32" Padding="0" Tag="{x:Bind}" Click="OnDeleteBookmarkClick" ToolTipService.ToolTip="Delete">
+                                                    <FontIcon Glyph="\uE711" FontSize="12" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
     </Grid>
+
+    <Page.FlyoutBase.Resources>
+        <MenuFlyout x:Key="BookmarkFlyout">
+            <MenuFlyoutItem Text="Open" Icon="\uE739" Click="OnOpenBookmarkFlyoutClick" />
+            <MenuFlyoutItem Text="Open in New Tab" Icon="\uE739" Click="OnOpenInNewTabFlyoutClick" />
+            <MenuFlyoutItem Text="Open in Private Window" Icon="\uE727" Click="OnOpenInPrivateFlyoutClick" />
+            <MenuFlyoutSeparator />
+            <MenuFlyoutItem Text="Edit" Icon="\uE70F" Click="OnEditBookmarkFlyoutClick" />
+            <MenuFlyoutItem Text="Copy Link" Icon="\uE8C8" Click="OnCopyLinkFlyoutClick" />
+            <MenuFlyoutSeparator />
+            <MenuFlyoutItem Text="Delete" Icon="\uE711" Click="OnDeleteBookmarkFlyoutClick" />
+        </MenuFlyout>
+    </Page.FlyoutBase.Resources>
 </Page>

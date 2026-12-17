@@ -28,7 +28,6 @@ public sealed partial class App : Application
         MainWindow = Services.GetRequiredService<MainWindow>();
         MainWindow.Activate();
 
-        // Handle command-line arguments (URLs, --new-window, etc.)
         var argsList = Environment.GetCommandLineArgs().Skip(1).ToArray();
         if (argsList.Length > 0)
         {
@@ -46,19 +45,27 @@ public sealed partial class App : Application
             })
             .ConfigureServices((context, services) =>
             {
+                // Windows
                 services.AddSingleton<MainWindow>();
+                
+                // Core Services
                 services.AddSingleton<IBrowserService, BrowserService>();
                 services.AddSingleton<ITabManager, TabManager>();
                 services.AddSingleton<IProfileManager, ProfileManager>();
+                services.AddSingleton<ITabGroupService, TabGroupService>();
                 services.AddSingleton<ISettingsService, SettingsService>();
                 services.AddSingleton<IHistoryService, HistoryService>();
                 services.AddSingleton<IBookmarkService, BookmarkService>();
+                services.AddSingleton<IReadingListService, ReadingListService>();
                 services.AddSingleton<IDownloadService, DownloadService>();
                 services.AddSingleton<IContentBlockerService, ContentBlockerService>();
                 services.AddSingleton<IFaviconService, FaviconService>();
                 services.AddSingleton<IMotionService, MotionService>();
                 services.AddSingleton<INotificationService, NotificationService>();
                 services.AddSingleton<IWindowManager, WindowManager>();
+                services.AddSingleton<IPasswordService, PasswordService>();
+
+                // ViewModels
                 services.AddSingleton<MainViewModel>();
                 services.AddSingleton<ToolbarViewModel>();
                 services.AddSingleton<SidebarViewModel>();
@@ -82,7 +89,6 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
-        // Initialize WinUI 3
         WinRT.ComWrappersSupport.InitializeComWrappers();
         Application.Start(_ => new App());
     }
