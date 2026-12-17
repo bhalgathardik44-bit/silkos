@@ -2,7 +2,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Light Theme Colors -->
+    <!-- Light Theme Colors (explicit, for reference) -->
     <Color x:Key="LightBackgroundColor">#FFFFFF</Color>
     <Color x:Key="LightSurfaceColor">#FFFFFF</Color>
     <Color x:Key="LightSurfaceVariantColor">#F5F5F7</Color>
@@ -14,7 +14,7 @@
     <Color x:Key="LightOnPrimaryColor">#FFFFFF</Color>
     <Color x:Key="LightOnSurfaceColor">#1D1D1F</Color>
     <Color x:Key="LightOnSurfaceVariantColor">#86868B</Color>
-    <Color x:Key("LightShadowColor")>#000000</Color>
+    <Color x:Key="LightShadowColor">#000000</Color>
     <Color x:Key="LightErrorColor">#FF3B30</Color>
     <Color x:Key="LightSuccessColor">#34C759</Color>
     <Color x:Key="LightWarningColor">#FF9500</Color>
@@ -25,7 +25,7 @@
     <Color x:Key="LightTabActiveColor">#FFFFFF</Color>
     <Color x:Key="LightTabPinnedColor">#E5E5EA</Color>
 
-    <!-- Dark Theme Colors -->
+    <!-- Dark Theme Colors (explicit, for reference) -->
     <Color x:Key="DarkBackgroundColor">#1D1D1F</Color>
     <Color x:Key="DarkSurfaceColor">#2C2C2E</Color>
     <Color x:Key="DarkSurfaceVariantColor">#3A3A3C</Color>
@@ -47,29 +47,6 @@
     <Color x:Key="DarkTabBackgroundColor">#3A3A3C</Color>
     <Color x:Key="DarkTabActiveColor">#2C2C2E</Color>
     <Color x:Key="DarkTabPinnedColor">#48484A</Color>
-
-    <!-- Semantic Colors (resolve to light/dark based on theme) -->
-    <Color x:Key="BackgroundColor">#FFFFFF</Color>
-    <Color x:Key="SurfaceColor">#FFFFFF</Color>
-    <Color x:Key="SurfaceVariantColor">#F5F5F7</Color>
-    <Color x:Key="SurfaceElevatedColor">#FFFFFF</Color>
-    <Color x:Key="OutlineColor">#D1D1D6</Color>
-    <Color x:Key="OutlineVariantColor">#E5E5EA</Color>
-    <Color x:Key="PrimaryColor">#007AFF</Color>
-    <Color x:Key="PrimaryVariantColor">#0056CC</Color>
-    <Color x:Key="OnPrimaryColor">#FFFFFF</Color>
-    <Color x:Key="OnSurfaceColor">#1D1D1F</Color>
-    <Color x:Key="OnSurfaceVariantColor">#86868B</Color>
-    <Color x:Key="ShadowColor">#000000</Color>
-    <Color x:Key="ErrorColor">#FF3B30</Color>
-    <Color x:Key="SuccessColor">#34C759</Color>
-    <Color x:Key="WarningColor">#FF9500</Color>
-    <Color x:Key="InfoColor">#5AC8FA</Color>
-    <Color x:Key="OverlayColor">#000000</Color>
-    <Color x:Key="ToolbarColor">#FFFFFFFF</Color>
-    <Color x:Key="TabBackgroundColor">#F5F5F7</Color>
-    <Color x:Key="TabActiveColor">#FFFFFF</Color>
-    <Color x:Key="TabPinnedColor">#E5E5EA</Color>
 
     <!-- Accent Colors for Tab Groups -->
     <Color x:Key="AccentBlueColor">#007AFF</Color>

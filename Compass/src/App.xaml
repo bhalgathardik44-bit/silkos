@@ -10,13 +10,12 @@
                 <!-- WinUI 3 Base Styles -->
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
                 
-                <!-- Custom Styles -->
+                <!-- Custom Styles (order matters!) -->
                 <ResourceDictionary Source="Styles/Colors.xaml" />
-                <ResourceDictionary Source="Styles/Brushes.xaml" />
+                <ResourceDictionary Source="Styles/ThemeResources.xaml" />
                 <ResourceDictionary Source="Styles/Typography.xaml" />
                 <ResourceDictionary Source="Styles/Controls.xaml" />
                 <ResourceDictionary Source="Styles/Animations.xaml" />
-                <ResourceDictionary Source="Styles/ThemeResources.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <!-- Converters -->

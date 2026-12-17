@@ -50,6 +50,30 @@
             <SolidColorBrush x:Key="TabActiveBrush" Color="{StaticResource TabActiveColor}" />
             <SolidColorBrush x:Key="TabPinnedBrush" Color="{StaticResource TabPinnedColor}" />
 
+            <!-- Accent Brushes for Tab Groups -->
+            <SolidColorBrush x:Key="AccentBlueBrush" Color="#007AFF" />
+            <SolidColorBrush x:Key="AccentPurpleBrush" Color="#AF52DE" />
+            <SolidColorBrush x:Key="AccentPinkBrush" Color="#FF2D55" />
+            <SolidColorBrush x:Key="AccentRedBrush" Color="#FF3B30" />
+            <SolidColorBrush x:Key="AccentOrangeBrush" Color="#FF9500" />
+            <SolidColorBrush x:Key="AccentYellowBrush" Color="#FFCC00" />
+            <SolidColorBrush x:Key="AccentGreenBrush" Color="#34C759" />
+            <SolidColorBrush x:Key="AccentGrayBrush" Color="#8E8E93" />
+
+            <!-- Scrollbar Brushes -->
+            <SolidColorBrush x:Key="ScrollBarTrackBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="{StaticResource OnSurfaceVariantColor}" Opacity="0.4" />
+            <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="{StaticResource OnSurfaceVariantColor}" Opacity="0.6" />
+            <SolidColorBrush x:Key="ScrollBarThumbPressedBrush" Color="{StaticResource OnSurfaceVariantColor}" Opacity="0.8" />
+
+            <!-- Selection Brushes -->
+            <SolidColorBrush x:Key="TextSelectionBrush" Color="{StaticResource PrimaryColor}" Opacity="0.3" />
+            <SolidColorBrush x:Key="TextSelectionHighlightBrush" Color="{StaticResource PrimaryColor}" Opacity="0.5" />
+
+            <!-- Focus Visual Brushes -->
+            <SolidColorBrush x:Key="FocusVisualPrimaryBrush" Color="{StaticResource PrimaryColor}" />
+            <SolidColorBrush x:Key="FocusVisualSecondaryBrush" Color="{StaticResource OnSurfaceColor}" />
+
             <!-- System Brushes Override -->
             <SolidColorBrush x:Key="SystemControlBackgroundBaseHighBrush" Color="{StaticResource SurfaceColor}" />
             <SolidColorBrush x:Key="SystemControlBackgroundBaseMediumBrush" Color="{StaticResource SurfaceVariantColor}" />
@@ -106,6 +130,30 @@
             <SolidColorBrush x:Key="TabActiveBrush" Color="{StaticResource TabActiveColor}" />
             <SolidColorBrush x:Key="TabPinnedBrush" Color="{StaticResource TabPinnedColor}" />
 
+            <!-- Accent Brushes for Tab Groups -->
+            <SolidColorBrush x:Key="AccentBlueBrush" Color="#0A84FF" />
+            <SolidColorBrush x:Key="AccentPurpleBrush" Color="#AF52DE" />
+            <SolidColorBrush x:Key="AccentPinkBrush" Color="#FF2D55" />
+            <SolidColorBrush x:Key="AccentRedBrush" Color="#FF453A" />
+            <SolidColorBrush x:Key="AccentOrangeBrush" Color="#FF9F0A" />
+            <SolidColorBrush x:Key="AccentYellowBrush" Color="#FFCC00" />
+            <SolidColorBrush x:Key="AccentGreenBrush" Color="#32D74B" />
+            <SolidColorBrush x:Key="AccentGrayBrush" Color="#8E8E93" />
+
+            <!-- Scrollbar Brushes -->
+            <SolidColorBrush x:Key="ScrollBarTrackBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="{StaticResource OnSurfaceVariantColor}" Opacity="0.4" />
+            <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="{StaticResource OnSurfaceVariantColor}" Opacity="0.6" />
+            <SolidColorBrush x:Key="ScrollBarThumbPressedBrush" Color="{StaticResource OnSurfaceVariantColor}" Opacity="0.8" />
+
+            <!-- Selection Brushes -->
+            <SolidColorBrush x:Key="TextSelectionBrush" Color="{StaticResource PrimaryColor}" Opacity="0.3" />
+            <SolidColorBrush x:Key="TextSelectionHighlightBrush" Color="{StaticResource PrimaryColor}" Opacity="0.5" />
+
+            <!-- Focus Visual Brushes -->
+            <SolidColorBrush x:Key="FocusVisualPrimaryBrush" Color="{StaticResource PrimaryColor}" />
+            <SolidColorBrush x:Key="FocusVisualSecondaryBrush" Color="{StaticResource OnSurfaceColor}" />
+
             <!-- System Brushes Override -->
             <SolidColorBrush x:Key="SystemControlBackgroundBaseHighBrush" Color="{StaticResource SurfaceColor}" />
             <SolidColorBrush x:Key="SystemControlBackgroundBaseMediumBrush" Color="{StaticResource SurfaceVariantColor}" />
@@ -141,6 +189,15 @@
             <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
             <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
             <SolidColorBrush x:Key="InfoBrush" Color="{StaticResource InfoColor}" />
+
+            <SolidColorBrush x:Key="AccentBlueBrush" Color="#FFFF00" />
+            <SolidColorBrush x:Key="AccentPurpleBrush" Color="#FFFF00" />
+            <SolidColorBrush x:Key="AccentPinkBrush" Color="#FFFF00" />
+            <SolidColorBrush x:Key="AccentRedBrush" Color="#FFFF00" />
+            <SolidColorBrush x:Key="AccentOrangeBrush" Color="#FFFF00" />
+            <SolidColorBrush x:Key="AccentYellowBrush" Color="#FFFF00" />
+            <SolidColorBrush x:Key="AccentGreenBrush" Color="#FFFF00" />
+            <SolidColorBrush x:Key="AccentGrayBrush" Color="#FFFF00" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>
