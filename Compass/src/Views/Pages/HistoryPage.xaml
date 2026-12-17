@@ -1,0 +1,77 @@
+<Page
+    x:Class="Compass.Views.Pages.HistoryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="using:Compass.ViewModels"
+    xmlns:converters="using:Compass.Converters"
+    mc:Ignorable="d"
+    Background="{ThemeResource BackgroundBrush}">
+
+    <Page.Resources>
+        <converters:BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+    </Page.Resources>
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Spacing="16" Margin="0,0,0,24">
+            <TextBlock Text="History" Style="{StaticResource DisplaySmallTextStyle}" FontWeight="Light" />
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <TextBox PlaceholderText="Search history..."
+                    Style="{StaticResource SmartSearchTextBoxStyle}"
+                    MinWidth="300"
+                    MaxWidth="400" />
+                <Button Content="Clear History" Style="{StaticResource OutlineButtonStyle}" Padding="12,8" Click="OnClearHistoryClick" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- History List -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding History, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SidebarViewModel+HistoryGroupItem">
+                        <StackPanel Margin="0,0,0,16">
+                            <TextBlock Text="{x:Bind Date, Converter={StaticResource DateToRelativeStringConverter}, Mode=OneWay}"
+                                Style="{StaticResource TitleSmallTextStyle}"
+                                FontWeight="Medium"
+                                Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                                Margin="0,0,0,8" />
+
+                            <ItemsControl ItemsSource="{x:Bind Items, Mode=OneWay}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SidebarViewModel+HistoryItem">
+                                        <Border Background="{ThemeResource SurfaceBrush}"
+                                            BorderBrush="{ThemeResource OutlineBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="12"
+                                            Margin="0,0,0,8"
+                                            Effect="{StaticResource Elevation1Shadow}"
+                                            Tapped="OnHistoryItemTapped"
+                                            Tag="{x:Bind}">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                                <FontIcon Glyph="\uE81C" FontSize="18" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{x:Bind Entry.Title}" Style="{StaticResource BodyMediumTextStyle}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{x:Bind Entry.Url}" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" Text="{x:Bind Entry.VisitTime, Converter={StaticResource DateTimeToRelativeStringConverter}, Mode=OneWay}"
+                                                    Style="{StaticResource LabelSmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Grid>
+</Page>

@@ -1,0 +1,155 @@
+<Page
+    x:Class="Compass.Views.Pages.PrivacyReportPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="using:Compass.ViewModels"
+    xmlns:converters="using:Compass.Converters"
+    mc:Ignorable="d"
+    Background="{ThemeResource BackgroundBrush}">
+
+    <Page.Resources>
+        <converters:BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+    </Page.Resources>
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Spacing="8" Margin="0,0,0,24">
+            <TextBlock Text="Privacy Report" Style="{StaticResource DisplaySmallTextStyle}" FontWeight="Light" />
+            <TextBlock Text="See how Compass protects your privacy while you browse" Style="{StaticResource BodyMediumTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="24" MaxWidth="800">
+
+                <!-- Summary Card -->
+                <Border Background="{ThemeResource SurfaceBrush}"
+                    BorderBrush="{ThemeResource OutlineBrush}"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    Padding="24"
+                    Effect="{StaticResource Elevation2Shadow}">
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="24">
+                        <StackPanel Grid.Column="0" Spacing="4" HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding PrivacyReport.TrackersBlocked, Mode=OneWay}" Style="{StaticResource DisplayMediumTextStyle}" FontWeight="Bold" Foreground="{ThemeResource PrimaryBrush}" TextAlignment="Center" />
+                            <TextBlock Text="Trackers Blocked" Style="{StaticResource BodyMediumTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextAlignment="Center" />
+                        </StackPanel>
+                        <Border Grid.Column="1" Width="1" Background="{ThemeResource OutlineBrush}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Spacing="4" HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding PrivacyReport.SitesWithTrackers, Mode=OneWay}" Style="{StaticResource DisplayMediumTextStyle}" FontWeight="Bold" Foreground="{ThemeResource PrimaryBrush}" TextAlignment="Center" />
+                            <TextBlock Text="Sites with Trackers" Style="{StaticResource BodyMediumTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextAlignment="Center" />
+                        </StackPanel>
+                        <Border Grid.Column="1" Width="1" Background="{ThemeResource OutlineBrush}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="2" Spacing="4" HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding PrivacyReport.TrackersBlockedThisWeek, Mode=OneWay}" Style="{StaticResource DisplayMediumTextStyle}" FontWeight="Bold" Foreground="{ThemeResource PrimaryBrush}" TextAlignment="Center" />
+                            <TextBlock Text="This Week" Style="{StaticResource BodyMediumTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Weekly Chart Placeholder -->
+                <Border Background="{ThemeResource SurfaceBrush}"
+                    BorderBrush="{ThemeResource OutlineBrush}"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    Padding="24"
+                    Effect="{StaticResource Elevation1Shadow}">
+                    <StackPanel Spacing="16">
+                        <TextBlock Text="Weekly Tracker Blocking" Style="{StaticResource TitleMediumTextStyle}" FontWeight="Medium" />
+                        <Border Height="200" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="8">
+                            <TextBlock Text="Chart visualization would go here" Style="{StaticResource BodyMediumTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Trackers by Category -->
+                <Border Background="{ThemeResource SurfaceBrush}"
+                    BorderBrush="{ThemeResource OutlineBrush}"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    Padding="24"
+                    Effect="{StaticResource Elevation1Shadow}">
+                    <StackPanel Spacing="16">
+                        <TextBlock Text="Trackers by Category" Style="{StaticResource TitleMediumTextStyle}" FontWeight="Medium" />
+                        <ItemsControl ItemsSource="{Binding TrackerCategories, Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                                        <Ellipse Width="12" Height="12" Fill="{Binding Color, Mode=OneWay}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Name, Mode=OneWay}" Style="{StaticResource BodyMediumTextStyle}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Count, Mode=OneWay, Converter={StaticResource IntToStringConverter}}" Style="{StaticResource BodyMediumTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Top Trackers -->
+                <Border Background="{ThemeResource SurfaceBrush}"
+                    BorderBrush="{ThemeResource OutlineBrush}"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    Padding="24"
+                    Effect="{StaticResource Elevation1Shadow}">
+                    <StackPanel Spacing="16">
+                        <TextBlock Text="Most Blocked Trackers" Style="{StaticResource TitleMediumTextStyle}" FontWeight="Medium" />
+                        <ItemsControl ItemsSource="{Binding TopTrackers, Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                                        <TextBlock Grid.Column="0" Text="{Binding Rank, Mode=OneWay}" Style="{StaticResource BodyMediumTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" Width="32" TextAlignment="Right" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Domain, Mode=OneWay}" Style="{StaticResource BodyMediumTextStyle}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Category, Mode=OneWay}" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="{Binding BlockCount, Mode=OneWay, Converter={StaticResource IntToStringConverter}}" Style="{StaticResource BodyMediumTextStyle}" Foreground="{ThemeResource PrimaryBrush}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Settings -->
+                <Border Background="{ThemeResource SurfaceBrush}"
+                    BorderBrush="{ThemeResource OutlineBrush}"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    Padding="24"
+                    Effect="{StaticResource Elevation1Shadow}">
+                    <StackPanel Spacing="16">
+                        <TextBlock Text="Privacy Settings" Style="{StaticResource TitleMediumTextStyle}" FontWeight="Medium" />
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <StackPanel Spacing="4" Width="300">
+                                <TextBlock Text="Block Trackers" Style="{StaticResource BodyMediumTextStyle}" />
+                                <TextBlock Text="Prevent known trackers from collecting your browsing data" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                            </StackPanel>
+                            <ToggleSwitch Style="{StaticResource SafariToggleSwitchStyle}" IsOn="{Binding BlockTrackers, Mode=TwoWay}" HorizontalAlignment="Right" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <StackPanel Spacing="4" Width="300">
+                                <TextBlock Text="Block Ads" Style="{StaticResource BodyMediumTextStyle}" />
+                                <TextBlock Text="Block advertisements on websites (may break some sites)" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                            </StackPanel>
+                            <ToggleSwitch Style="{StaticResource SafariToggleSwitchStyle}" IsOn="{Binding BlockAds, Mode=TwoWay}" HorizontalAlignment="Right" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <StackPanel Spacing="4" Width="300">
+                                <TextBlock Text="Update Blocker Lists" Style="{StaticResource BodyMediumTextStyle}" />
+                                <TextBlock Text="Download the latest tracker and ad block lists" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                            </StackPanel>
+                            <Button Content="Update Now" Style="{StaticResource SecondaryButtonStyle}" Padding="12,6" HorizontalAlignment="Right" Click="OnUpdateListsClick" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

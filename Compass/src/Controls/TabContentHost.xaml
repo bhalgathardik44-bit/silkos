@@ -1,0 +1,85 @@
+<UserControl
+    x:Class="Compass.Controls.TabContentHost"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:wv2="using:Microsoft.Web.WebView2.Wpf"
+    mc:Ignorable="d"
+    d:DesignWidth="800"
+    d:DesignHeight="600">
+
+    <Grid x:Name="RootGrid">
+        <!-- WebView2 Host -->
+        <Border x:Name="WebViewHost"
+            Background="{ThemeResource BackgroundBrush}">
+            <!-- WebView2 will be added programmatically -->
+        </Border>
+
+        <!-- Start Page / Internal Page Host -->
+        <Frame x:Name="InternalPageFrame"
+            Visibility="Collapsed"
+            NavigationUIVisibility="Hidden" />
+
+        <!-- Loading Overlay -->
+        <Border x:Name="LoadingOverlay"
+            Background="{ThemeResource BackgroundBrush}"
+            Opacity="0"
+            Visibility="Collapsed">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16">
+                <ProgressRing Width="32" Height="32" IsActive="True" Foreground="{ThemeResource PrimaryBrush}" />
+                <TextBlock x:Name="LoadingText" Text="Loading..." Style="{StaticResource BodyMediumTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Error Page -->
+        <Border x:Name="ErrorOverlay"
+            Background="{ThemeResource BackgroundBrush}"
+            Visibility="Collapsed">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16" MaxWidth="400">
+                <FontIcon Glyph="\uE7BA" FontSize="48" Foreground="{ThemeResource ErrorBrush}" />
+                <TextBlock x:Name="ErrorTitle" Text="Unable to load page" Style="{StaticResource HeadlineSmallTextStyle}" TextAlignment="Center" />
+                <TextBlock x:Name="ErrorMessage" Text="The page could not be loaded." Style="{StaticResource BodyMediumTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextAlignment="Center" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
+                    <Button Content="Retry" Style="{StaticResource PrimaryButtonStyle}" Click="OnRetryClick" />
+                    <Button Content="Go Back" Style="{StaticResource SecondaryButtonStyle}" Click="OnGoBackClick" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Find Bar -->
+        <Border x:Name="FindBar"
+            Background="{ThemeResource SurfaceBrush}"
+            BorderBrush="{ThemeResource OutlineBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="12,8"
+            Visibility="Collapsed"
+            VerticalAlignment="Bottom">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                <TextBlock Text="Find:" Style="{StaticResource BodySmallTextStyle}" VerticalAlignment="Center" />
+                <TextBox x:Name="FindTextBox"
+                    Grid.Column="1"
+                    PlaceholderText="Search on page..."
+                    Style="{StaticResource SmartSearchTextBoxStyle}"
+                    MinWidth="200"
+                    KeyDown="OnFindKeyDown" />
+                <TextBlock x:Name="FindCount"
+                    Grid.Column="2"
+                    Style="{StaticResource BodySmallTextStyle}"
+                    VerticalAlignment="Center"
+                    Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
+                    <Button Style="{StaticResource ToolbarButtonStyle}" Padding="8" ToolTipService.ToolTip="Previous (Shift+Enter)" Click="OnFindPreviousClick">
+                        <FontIcon Glyph="\uE70E" FontSize="14" /> <!-- Up -->
+                    </Button>
+                    <Button Style="{StaticResource ToolbarButtonStyle}" Padding="8" ToolTipService.ToolTip="Next (Enter)" Click="OnFindNextClick">
+                        <FontIcon Glyph="\uE70D" FontSize="14" /> <!-- Down -->
+                    </Button>
+                    <Button Style="{StaticResource ToolbarButtonStyle}" Padding="8" ToolTipService.ToolTip="Close (Esc)" Click="OnFindCloseClick">
+                        <FontIcon Glyph="\uE711" FontSize="14" /> <!-- Close -->
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

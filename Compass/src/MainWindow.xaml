@@ -1,0 +1,107 @@
+<Window
+    x:Class="Compass.Views.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:controls="using:Compass.Controls"
+    xmlns:vm="using:Compass.ViewModels"
+    mc:Ignorable="d"
+    Title="Compass"
+    ExtendsContentIntoTitleBar="True"
+    SystemBackdrop="{x:Bind ViewModel.SystemBackdrop, Mode=OneWay}"
+    MinWidth="1024"
+    MinHeight="768"
+    Closed="OnClosed">
+
+    <Window.Resources>
+        <vm:MainViewModel x:Key="ViewModel" />
+    </Window.Resources>
+
+    <Grid x:Name="RootGrid" DataContext="{StaticResource ViewModel}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Custom Title Bar / Toolbar Area -->
+        <controls:UnifiedToolbar
+            x:Name="UnifiedToolbar"
+            Grid.Row="0"
+            ViewModel="{Binding ToolbarViewModel}"
+            TabStripViewModel="{Binding TabStripViewModel}"
+            SmartSearchViewModel="{Binding SmartSearchViewModel}"
+            Height="{Binding ToolbarHeight, Mode=OneWay}" />
+
+        <!-- Main Content Area -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Sidebar -->
+            <controls:Sidebar
+                x:Name="Sidebar"
+                Grid.Column="0"
+                ViewModel="{Binding SidebarViewModel}"
+                Width="{Binding SidebarWidth, Mode=OneWay}"
+                Visibility="{Binding IsSidebarOpen, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}"
+                IsTabStop="False" />
+
+            <!-- Sidebar Resize Grip -->
+            <Thumb
+                x:Name="SidebarResizeGrip"
+                Grid.Column="0"
+                Width="4"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Stretch"
+                Cursor="SizeWestEast"
+                Visibility="{Binding IsSidebarOpen, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}"
+                DragDelta="OnSidebarResizeDragDelta"
+                DragCompleted="OnSidebarResizeDragCompleted" />
+
+            <!-- Web Content Area -->
+            <Grid Grid.Column="1" x:Name="WebContentHost">
+                <controls:TabContentHost
+                    x:Name="TabContentHost"
+                    ViewModel="{Binding TabStripViewModel}"
+                    TabManager="{Binding TabManager}" />
+            </Grid>
+        </Grid>
+
+        <!-- Toast Container (overlay) -->
+        <controls:ToastContainer
+            x:Name="ToastContainer"
+            Grid.Row="0"
+            Grid.RowSpan="2"
+            ViewModel="{Binding NotificationService}"
+            VerticalAlignment="Top"
+            HorizontalAlignment="Right"
+            Margin="0,12,12,0" />
+
+        <!-- Download Popover Anchor -->
+        <controls:DownloadPopover
+            x:Name="DownloadPopover"
+            Grid.Row="0"
+            Grid.RowSpan="2"
+            ViewModel="{Binding DownloadService}"
+            PlacementTarget="{Binding ElementName=UnifiedToolbar, Path=DownloadButton}"
+            IsOpen="{Binding DownloadService.IsPopoverOpen, Mode=TwoWay}" />
+
+        <!-- Tab Overview Overlay -->
+        <controls:TabOverviewOverlay
+            x:Name="TabOverviewOverlay"
+            Grid.Row="0"
+            Grid.RowSpan="2"
+            ViewModel="{Binding TabOverviewViewModel}"
+            Visibility="{Binding TabOverviewViewModel.IsOpen, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+
+        <!-- Context Menu Host -->
+        <controls:ContextMenuHost
+            x:Name="ContextMenuHost"
+            Grid.Row="0"
+            Grid.RowSpan="2"
+            ViewModel="{Binding ContextMenuService}" />
+    </Grid>
+</Window>

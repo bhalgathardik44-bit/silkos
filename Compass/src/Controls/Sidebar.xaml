@@ -1,0 +1,394 @@
+<UserControl
+    x:Class="Compass.Controls.Sidebar"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="using:Compass.ViewModels"
+    xmlns:converters="using:Compass.Converters"
+    mc:Ignorable="d"
+    d:DesignWidth="280"
+    d:DesignHeight="600">
+
+    <UserControl.Resources>
+        <converters:BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+        <converters:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVisConverter" />
+    </UserControl.Resources>
+
+    <Grid x:Name="RootGrid"
+        Background="{ThemeResource SidebarBackgroundBrush}"
+        BorderBrush="{ThemeResource SidebarBorderBrush}"
+        BorderThickness="0,0,1,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" /> <!-- Section Tabs -->
+            <RowDefinition Height="Auto" /> <!-- Search Box -->
+            <RowDefinition Height="*" />    <!-- Content -->
+            <RowDefinition Height="Auto" /> <!-- Footer -->
+        </Grid.RowDefinitions>
+
+        <!-- Section Tabs -->
+        <Border Grid.Row="0"
+            Background="{ThemeResource SurfaceVariantBrush}"
+            BorderBrush="{ThemeResource OutlineBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="8,8,8,0">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <RadioButton x:Name="TabGroupsTab"
+                    GroupName="SidebarSections"
+                    Content="Tab Groups"
+                    IsChecked="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=TabGroups, Mode=TwoWay}"
+                    Style="{StaticResource SidebarTabRadioButtonStyle}"
+                    ToolTipService.ToolTip="Tab Groups (Ctrl+Shift+1)" />
+                <RadioButton x:Name="BookmarksTab"
+                    GroupName="SidebarSections"
+                    Content="Bookmarks"
+                    IsChecked="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=Bookmarks, Mode=TwoWay}"
+                    Style="{StaticResource SidebarTabRadioButtonStyle}"
+                    ToolTipService.ToolTip="Bookmarks (Ctrl+Shift+2)" />
+                <RadioButton x:Name="ReadingListTab"
+                    GroupName="SidebarSections"
+                    Content="Reading List"
+                    IsChecked="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=ReadingList, Mode=TwoWay}"
+                    Style="{StaticResource SidebarTabRadioButtonStyle}"
+                    ToolTipService.ToolTip="Reading List (Ctrl+Shift+3)" />
+                <RadioButton x:Name="HistoryTab"
+                    GroupName="SidebarSections"
+                    Content="History"
+                    IsChecked="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=History, Mode=TwoWay}"
+                    Style="{StaticResource SidebarTabRadioButtonStyle}"
+                    ToolTipService.ToolTip="History (Ctrl+Shift+4)" />
+            </StackPanel>
+        </Border>
+
+        <!-- Search Box -->
+        <Border Grid.Row="1"
+            Padding="8"
+            Background="{ThemeResource SurfaceVariantBrush}"
+            BorderBrush="{ThemeResource OutlineBrush}"
+            BorderThickness="0,0,0,1"
+            Visibility="{Binding IsSearching, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
+            <TextBox x:Name="SearchBox"
+                PlaceholderText="Search..."
+                Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                Style="{StaticResource SmartSearchTextBoxStyle}"
+                MinHeight="36"
+                Padding="12,0"
+                CornerRadius="8"
+                KeyDown="OnSearchKeyDown">
+                <TextBox.HeaderTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="\uE721" FontSize="14" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                            <TextBlock Text="Search" Style="{StaticResource LabelSmallTextStyle}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </TextBox.HeaderTemplate>
+            </TextBox>
+        </Border>
+
+        <!-- Content -->
+        <Grid Grid.Row="2">
+            <!-- Tab Groups View -->
+            <ScrollViewer x:Name="TabGroupsView"
+                Visibility="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=TabGroups, Mode=OneWay}"
+                VerticalScrollBarVisibility="Auto"
+                HorizontalScrollBarVisibility="Disabled"
+                Padding="8,8,0,8">
+                <ItemsControl ItemsSource="{Binding TabGroups, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SidebarViewModel+TabGroupItem">
+                            <StackPanel Margin="0,0,0,12">
+                                <!-- Group Header -->
+                                <Grid ColumnDefinitions="*,Auto" Margin="8,8,8,4">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Ellipse Width="10" Height="10">
+                                            <Ellipse.Fill>
+                                                <SolidColorBrush Color="{x:Bind Group.Color, Mode=OneWay}" />
+                                            </Ellipse.Fill>
+                                        </Ellipse>
+                                        <TextBlock Text="{x:Bind Group.Name}" Style="{StaticResource BodyMediumTextStyle}" FontWeight="Medium" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <Button Style="{StaticResource ToolbarButtonStyle}"
+                                        Padding="4"
+                                        ToolTipService.ToolTip="More options"
+                                        Click="OnTabGroupMoreClick"
+                                        Tag="{x:Bind}">
+                                        <FontIcon Glyph="\uE712" FontSize="12" />
+                                    </Button>
+                                </Grid>
+
+                                <!-- Tabs List -->
+                                <ItemsControl ItemsSource="{x:Bind Tabs, Mode=OneWay}"
+                                    Visibility="{x:Bind IsExpanded, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SidebarViewModel+TabItem">
+                                            <Grid x:Name="TabItemGrid"
+                                                ColumnDefinitions="Auto,*,Auto"
+                                                ColumnSpacing="8"
+                                                Margin="16,2,8,2"
+                                                Background="Transparent"
+                                                PointerEntered="OnTabPointerEntered"
+                                                PointerExited="OnTabPointerExited"
+                                                RightTapped="OnTabRightTapped">
+                                                <Grid.RenderTransform>
+                                                    <TranslateTransform x:Name="TabItemTranslate" />
+                                                </Grid.RenderTransform>
+
+                                                <FontIcon x:Name="FaviconIcon"
+                                                    Grid.Column="0"
+                                                    Glyph="\uE739"
+                                                    FontSize="14"
+                                                    Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                                                    VerticalAlignment="Center"
+                                                    Visibility="{x:Bind Tab.FaviconData, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}" />
+                                                <Image x:Name="FaviconImage"
+                                                    Grid.Column="0"
+                                                    Width="16"
+                                                    Height="16"
+                                                    Source="{x:Bind Tab.FaviconData, Converter={StaticResource ByteArrayToImageSourceConverter}, Mode=OneWay}"
+                                                    VerticalAlignment="Center"
+                                                    Visibility="{x:Bind Tab.FaviconData, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+
+                                                <TextBlock Grid.Column="1"
+                                                    Text="{x:Bind Tab.Title}"
+                                                    Style="{StaticResource BodySmallTextStyle}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    VerticalAlignment="Center"
+                                                    Foreground="{x:Bind Tab.IsActive, Converter={StaticResource ActiveTabForegroundConverter}, Mode=OneWay}" />
+
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                    <FontIcon x:Name="AudioIcon"
+                                                        Glyph="\uE7D0"
+                                                        FontSize="10"
+                                                        Foreground="{ThemeResource PrimaryBrush}"
+                                                        Visibility="{x:Bind Tab.HasAudio, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                                                    <Button x:Name="CloseTabButton"
+                                                        Style="{StaticResource ToolbarButtonStyle}"
+                                                        Padding="4"
+                                                        MinWidth="24"
+                                                        MinHeight="24"
+                                                        Visibility="Collapsed"
+                                                        Click="OnCloseTabClick"
+                                                        Tag="{x:Bind}">
+                                                        <FontIcon Glyph="\uE711" FontSize="10" />
+                                                    </Button>
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Bookmarks View -->
+            <ScrollViewer x:Name="BookmarksView"
+                Visibility="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=Bookmarks, Mode=OneWay}"
+                VerticalScrollBarVisibility="Auto"
+                HorizontalScrollBarVisibility="Disabled"
+                Padding="8,8,0,8">
+                <ItemsControl ItemsSource="{Binding Bookmarks, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SidebarViewModel+BookmarkFolderItem">
+                            <StackPanel Margin="0,0,0,4">
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,4">
+                                    <FontIcon Glyph="\uE712"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                                        VerticalAlignment="Center"
+                                        Visibility="{x:Bind Children.Count, Converter={StaticResource IntToVisibilityConverter}, Mode=OneWay}"
+                                        RenderTransformOrigin="0.5,0.5">
+                                        <FontIcon.RenderTransform>
+                                            <RotateTransform Angle="{x:Bind IsExpanded, Converter={StaticResource BoolToRotationConverter}, Mode=OneWay}" />
+                                        </FontIcon.RenderTransform>
+                                    </FontIcon>
+                                    <FontIcon Glyph="\uE8A4"
+                                        FontSize="16"
+                                        Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                                        VerticalAlignment="Center"
+                                        Visibility="{x:Bind Children.Count, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}" />
+                                    <TextBlock Text="{x:Bind Folder.Title}"
+                                        Style="{StaticResource BodySmallTextStyle}"
+                                        FontWeight="Medium"
+                                        VerticalAlignment="Center"
+                                        Margin="8,0,0,0" />
+                                    <Button Style="{StaticResource ToolbarButtonStyle}"
+                                        Padding="4"
+                                        ToolTipService.ToolTip="More options"
+                                        Click="OnBookmarkMoreClick"
+                                        Tag="{x:Bind}">
+                                        <FontIcon Glyph="\uE712" FontSize="12" />
+                                    </Button>
+                                </Grid>
+
+                                <ItemsControl ItemsSource="{x:Bind Children, Mode=OneWay}"
+                                    Visibility="{x:Bind IsExpanded, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="16,2,8,2">
+                                                <FontIcon Glyph="{Binding Icon, Mode=OneWay}"
+                                                    FontSize="14"
+                                                    Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                                                    VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Title, Mode=OneWay}"
+                                                    Style="{StaticResource BodySmallTextStyle}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    VerticalAlignment="Center" />
+                                                <Button Style="{StaticResource ToolbarButtonStyle}"
+                                                    Padding="4"
+                                                    MinWidth="24"
+                                                    MinHeight="24"
+                                                    Visibility="Collapsed"
+                                                    Click="OnBookmarkItemMoreClick"
+                                                    Tag="{Binding}">
+                                                    <FontIcon Glyph="\uE712" FontSize="10" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Reading List View -->
+            <ScrollViewer x:Name="ReadingListView"
+                Visibility="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=ReadingList, Mode=OneWay}"
+                VerticalScrollBarVisibility="Auto"
+                HorizontalScrollBarVisibility="Disabled"
+                Padding="8,8,0,8">
+                <ItemsControl ItemsSource="{Binding ReadingList, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SidebarViewModel+ReadingListItem">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="8,4">
+                                <Border Width="48" Height="48"
+                                    Background="{ThemeResource SurfaceVariantBrush}"
+                                    CornerRadius="4"
+                                    VerticalAlignment="Top">
+                                    <Image Source="{x:Bind Item.PreviewImage, Converter={StaticResource ByteArrayToImageSourceConverter}, Mode=OneWay}"
+                                        Stretch="UniformToFill"
+                                        Visibility="{x:Bind Item.PreviewImage, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                                    <FontIcon Glyph="\uE70C"
+                                        FontSize="20"
+                                        Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                                        VerticalAlignment="Center"
+                                        HorizontalAlignment="Center"
+                                        Visibility="{x:Bind Item.PreviewImage, Converter={StaticResource InverseBoolToVisConverter}, Mode=OneWay}" />
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{x:Bind Item.Title}"
+                                        Style="{StaticResource BodySmallTextStyle}"
+                                        TextTrimming="CharacterEllipsis"
+                                        MaxLines="2" />
+                                    <TextBlock Text="{x:Bind Item.Url, Converter={StaticResource UrlToDomainConverter}, Mode=OneWay}"
+                                        Style="{StaticResource BodySmallTextStyle}"
+                                        Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                                    <TextBlock Text="{x:Bind Item.EstimatedReadingTimeMinutes, Converter={StaticResource ReadingTimeConverter}, Mode=OneWay}"
+                                        Style="{StaticResource LabelSmallTextStyle}"
+                                        Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                    <CheckBox IsChecked="{x:Bind IsRead, Mode=TwoWay}"
+                                        Style="{StaticResource SafariCheckBoxStyle}"
+                                        MinWidth="20"
+                                        MinHeight="20" />
+                                    <Button Style="{StaticResource ToolbarButtonStyle}"
+                                        Padding="4"
+                                        MinWidth="24"
+                                        MinHeight="24"
+                                        Visibility="Collapsed"
+                                        Click="OnReadingListMoreClick"
+                                        Tag="{x:Bind}">
+                                        <FontIcon Glyph="\uE712" FontSize="10" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- History View -->
+            <ScrollViewer x:Name="HistoryView"
+                Visibility="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=History, Mode=OneWay}"
+                VerticalScrollBarVisibility="Auto"
+                HorizontalScrollBarVisibility="Disabled"
+                Padding="8,8,0,8">
+                <ItemsControl ItemsSource="{Binding History, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SidebarViewModel+HistoryGroupItem">
+                            <StackPanel Margin="0,0,0,8">
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,4">
+                                    <FontIcon Glyph="\uE712"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                                        VerticalAlignment="Center"
+                                        RenderTransformOrigin="0.5,0.5">
+                                        <FontIcon.RenderTransform>
+                                            <RotateTransform Angle="{x:Bind IsExpanded, Converter={StaticResource BoolToRotationConverter}, Mode=OneWay}" />
+                                        </FontIcon.RenderTransform>
+                                    </FontIcon>
+                                    <TextBlock Text="{x:Bind Date, Converter={StaticResource DateToRelativeStringConverter}, Mode=OneWay}"
+                                        Style="{StaticResource BodySmallTextStyle}"
+                                        FontWeight="Medium"
+                                        VerticalAlignment="Center"
+                                        Margin="8,0,0,0" />
+                                </Grid>
+
+                                <ItemsControl ItemsSource="{x:Bind Items, Mode=OneWay}"
+                                    Visibility="{x:Bind IsExpanded, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SidebarViewModel+HistoryItem">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="16,2,8,2">
+                                                <FontIcon Glyph="\uE81C"
+                                                    FontSize="14"
+                                                    Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                                                    VerticalAlignment="Center" />
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{x:Bind Entry.Title}"
+                                                        Style="{StaticResource BodySmallTextStyle}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{x:Bind Entry.Url, Converter={StaticResource UrlToDomainConverter}, Mode=OneWay}"
+                                                        Style="{StaticResource LabelSmallTextStyle}"
+                                                        Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                                                </StackPanel>
+                                                <TextBlock Text="{x:Bind Entry.VisitTime, Converter={StaticResource DateTimeToRelativeStringConverter}, Mode=OneWay}"
+                                                    Style="{StaticResource LabelSmallTextStyle}"
+                                                    Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                                                    VerticalAlignment="Center" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Footer -->
+        <Border Grid.Row="3"
+            Padding="8"
+            Background="{ThemeResource SurfaceVariantBrush}"
+            BorderBrush="{ThemeResource OutlineBrush}"
+            BorderThickness="0,1,0,0">
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                <Button Style="{StaticResource ToolbarButtonStyle}"
+                    Content="Clear"
+                    Padding="12,6"
+                    Visibility="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=History, Mode=OneWay}"
+                    Click="OnClearHistoryClick" />
+                <Button Style="{StaticResource ToolbarButtonStyle}"
+                    Content="Import"
+                    Padding="12,6"
+                    Visibility="{Binding ActiveSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=Bookmarks, Mode=OneWay}"
+                    Click="OnImportBookmarksClick" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

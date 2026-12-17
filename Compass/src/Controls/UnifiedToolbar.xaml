@@ -1,0 +1,295 @@
+<UserControl
+    x:Class="Compass.Controls.UnifiedToolbar"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="using:Compass.ViewModels"
+    xmlns:converters="using:Compass.Converters"
+    mc:Ignorable="d"
+    d:DesignWidth="1200"
+    d:DesignHeight="44">
+
+    <UserControl.Resources>
+        <converters:BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+    </UserControl.Resources>
+
+    <Grid x:Name="RootGrid" Height="{Binding ToolbarHeight, Mode=OneWay}"
+          Background="{ThemeResource ToolbarBackgroundBrush}"
+          BorderBrush="{ThemeResource ToolbarBorderBrush}"
+          BorderThickness="0,0,0,1">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" /> <!-- Sidebar Toggle -->
+            <ColumnDefinition Width="Auto" /> <!-- Back/Forward -->
+            <ColumnDefinition Width="Auto" /> <!-- Tab Group Indicator -->
+            <ColumnDefinition Width="*" />    <!-- Smart Search Field (centered) -->
+            <ColumnDefinition Width="Auto" /> <!-- Reload/Stop -->
+            <ColumnDefinition Width="Auto" /> <!-- Share -->
+            <ColumnDefinition Width="Auto" /> <!-- New Tab -->
+            <ColumnDefinition Width="Auto" /> <!-- Tab Overview -->
+            <ColumnDefinition Width="Auto" /> <!-- Downloads -->
+            <ColumnDefinition Width="Auto" /> <!-- Overflow Menu -->
+        </Grid.ColumnDefinitions>
+
+        <!-- Sidebar Toggle -->
+        <Button x:Name="SidebarToggleButton"
+            Grid.Column="0"
+            Style="{StaticResource ToolbarButtonStyle}"
+            Command="{Binding ToggleSidebarCommand}"
+            ToolTipService.ToolTip="Toggle Sidebar (Ctrl+Shift+S)"
+            Padding="8,8">
+            <FontIcon Glyph="\uE700" FontSize="16" /> <!-- Menu -->
+        </Button>
+
+        <!-- Back/Forward -->
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="0">
+            <Button x:Name="BackButton"
+                Style="{StaticResource ToolbarButtonStyle}"
+                Command="{Binding GoBackCommand}"
+                ToolTipService.ToolTip="Back (Alt+Left)"
+                IsEnabled="{Binding CanGoBack, Mode=OneWay}"
+                Padding="8,8">
+                <FontIcon Glyph="\uE72B" FontSize="16" /> <!-- Back -->
+            </Button>
+            <Button x:Name="ForwardButton"
+                Style="{StaticResource ToolbarButtonStyle}"
+                Command="{Binding GoForwardCommand}"
+                ToolTipService.ToolTip="Forward (Alt+Right)"
+                IsEnabled="{Binding CanGoForward, Mode=OneWay}"
+                Padding="8,8">
+                <FontIcon Glyph="\uE72A" FontSize="16" /> <!-- Forward -->
+            </Button>
+        </StackPanel>
+
+        <!-- Tab Group Indicator/Switcher -->
+        <Button x:Name="TabGroupButton"
+            Grid.Column="2"
+            Style="{StaticResource ToolbarButtonStyle}"
+            ToolTipService.ToolTip="Tab Groups"
+            Padding="10,8"
+            Visibility="Collapsed">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <Ellipse Width="8" Height="8" Fill="{ThemeResource PrimaryBrush}" />
+                <TextBlock Text="Tab Group" VerticalAlignment="Center" Style="{StaticResource BodySmallTextStyle}" />
+                <FontIcon Glyph="\uE70D" FontSize="12" VerticalAlignment="Center" /> <!-- Chevron Down -->
+            </StackPanel>
+        </Button>
+
+        <!-- Smart Search Field (Centered, expands to fill) -->
+        <Border x:Name="SmartSearchContainer"
+            Grid.Column="3"
+            Margin="16,4,16,4"
+            Background="{ThemeResource SurfaceVariantBrush}"
+            BorderBrush="{ThemeResource OutlineBrush}"
+            BorderThickness="1"
+            CornerRadius="100"
+            HorizontalAlignment="Stretch"
+            MinWidth="300"
+            MaxWidth="700">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" /> <!-- Lock/Security Icon -->
+                    <ColumnDefinition Width="*" />    <!-- TextBox -->
+                    <ColumnDefinition Width="Auto" /> <!-- Reader Button -->
+                    <ColumnDefinition Width="Auto" /> <!-- Page Settings -->
+                    <ColumnDefinition Width="Auto" /> <!-- Reload/Stop inside field -->
+                </Grid.ColumnDefinitions>
+
+                <!-- Security Indicator -->
+                <Button x:Name="SecurityButton"
+                    Grid.Column="0"
+                    Style="{StaticResource ToolbarButtonStyle}"
+                    Padding="12,0,8,0"
+                    ToolTipService.ToolTip="{Binding SecurityTooltip, Mode=OneWay}"
+                    VerticalAlignment="Center"
+                    IsTabStop="False">
+                    <FontIcon Glyph="{Binding SecurityIcon, Mode=OneWay}" FontSize="14" />
+                </Button>
+
+                <!-- TextBox -->
+                <TextBox x:Name="SmartSearchBox"
+                    Grid.Column="1"
+                    Style="{StaticResource SmartSearchTextBoxStyle}"
+                    Text="{Binding Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    PlaceholderText="Search or enter address"
+                    FontSize="{StaticResource BodyMediumSize}"
+                    VerticalAlignment="Center"
+                    Padding="0,0,8,0"
+                    BorderThickness="0"
+                    Background="Transparent"
+                    GotFocus="OnSmartSearchGotFocus"
+                    LostFocus="OnSmartSearchLostFocus"
+                    TextChanged="OnSmartSearchTextChanged"
+                    KeyDown="OnSmartSearchKeyDown">
+                    <TextBox.RenderTransform>
+                        <TranslateTransform x:Name="SmartSearchTranslate" />
+                    </TextBox.RenderTransform>
+                </TextBox>
+
+                <!-- Reader Button -->
+                <Button x:Name="ReaderButton"
+                    Grid.Column="2"
+                    Style="{StaticResource ToolbarButtonStyle}"
+                    Padding="8,0"
+                    ToolTipService.ToolTip="Reader View (Ctrl+Shift+R)"
+                    VerticalAlignment="Center"
+                    Visibility="Collapsed">
+                    <FontIcon Glyph="\uE8A1" FontSize="14" /> <!-- Document -->
+                </Button>
+
+                <!-- Page Settings -->
+                <Button x:Name="PageSettingsButton"
+                    Grid.Column="3"
+                    Style="{StaticResource ToolbarButtonStyle}"
+                    Padding="8,0"
+                    ToolTipService.ToolTip="Website Settings"
+                    VerticalAlignment="Center"
+                    Visibility="Collapsed">
+                    <FontIcon Glyph="\uE713" FontSize="14" /> <!-- Settings -->
+                </Button>
+
+                <!-- Reload/Stop inside field -->
+                <Button x:Name="ReloadStopButton"
+                    Grid.Column="4"
+                    Style="{StaticResource ToolbarButtonStyle}"
+                    Command="{Binding ReloadOrStopCommand}"
+                    Padding="8,0,12,0"
+                    ToolTipService.ToolTip="{Binding IsLoading, Converter={StaticResource ReloadStopTooltipConverter}, Mode=OneWay}"
+                    VerticalAlignment="Center">
+                    <FontIcon x:Name="ReloadStopIcon"
+                        Glyph="{Binding IsLoading, Converter={StaticResource ReloadStopIconConverter}, Mode=OneWay}"
+                        FontSize="14" />
+                </Button>
+
+                <!-- Progress Bar at bottom -->
+                <ProgressBar x:Name="ProgressBar"
+                    Grid.Column="0"
+                    Grid.ColumnSpan="5"
+                    VerticalAlignment="Bottom"
+                    Height="2"
+                    Value="{Binding LoadProgress, Mode=OneWay}"
+                    Maximum="1"
+                    Foreground="{ThemeResource PrimaryBrush}"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}"
+                    Style="{StaticResource SafariProgressBarStyle}"
+                    IsIndeterminate="{Binding IsLoading, Mode=OneWay}" />
+            </Grid>
+        </Border>
+
+        <!-- Suggestions Popup -->
+        <Popup x:Name="SuggestionsPopup"
+            IsOpen="{Binding ShowSuggestions, Mode=TwoWay}"
+            PlacementTarget="{Binding ElementName=SmartSearchContainer}"
+            Placement="Bottom"
+            VerticalOffset="4"
+            LightDismissOverlayMode="On">
+            <Border Background="{ThemeResource SurfaceBrush}"
+                BorderBrush="{ThemeResource OutlineBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Effect="{StaticResource Elevation3Shadow}"
+                MinWidth="400"
+                MaxWidth="600"
+                MaxHeight="400">
+                <ListView ItemsSource="{Binding Suggestions, Mode=OneWay}"
+                    Style="{StaticResource SidebarListViewStyle}"
+                    SelectionMode="None"
+                    IsItemClickEnabled="True"
+                    ItemClick="OnSuggestionItemClick">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SmartSearchViewModel+SearchSuggestion">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="12,10">
+                                <FontIcon Glyph="{x:Bind Icon}" FontSize="16" VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                                <StackPanel>
+                                    <TextBlock Text="{x:Bind Text}" Style="{StaticResource BodyMediumTextStyle}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{x:Bind Subtext}" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" Visibility="{x:Bind Subtext, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}" />
+                                </StackPanel>
+                                <TextBlock Text="{x:Bind Type, Converter={StaticResource SuggestionTypeToStringConverter}, Mode=OneWay}" Style="{StaticResource LabelSmallTextStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Border>
+        </Popup>
+
+        <!-- Reload/Stop (separate button for Separate layout) -->
+        <Button x:Name="SeparateReloadButton"
+            Grid.Column="4"
+            Style="{StaticResource ToolbarButtonStyle}"
+            Command="{Binding ReloadOrStopCommand}"
+            ToolTipService.ToolTip="{Binding IsLoading, Converter={StaticResource ReloadStopTooltipConverter}, Mode=OneWay}"
+            Padding="8,8"
+            Visibility="Collapsed">
+            <FontIcon x:Name="SeparateReloadIcon"
+                Glyph="{Binding IsLoading, Converter={StaticResource ReloadStopIconConverter}, Mode=OneWay}"
+                FontSize="16" />
+        </Button>
+
+        <!-- Share -->
+        <Button x:Name="ShareButton"
+            Grid.Column="5"
+            Style="{StaticResource ToolbarButtonStyle}"
+            ToolTipService.ToolTip="Share (Ctrl+Shift+S)"
+            Padding="8,8"
+            Visibility="Collapsed">
+            <FontIcon Glyph="\uE72D" FontSize="16" /> <!-- Share -->
+        </Button>
+
+        <!-- New Tab -->
+        <Button x:Name="NewTabButton"
+            Grid.Column="6"
+            Style="{StaticResource ToolbarButtonStyle}"
+            Command="{Binding NewTabCommand}"
+            ToolTipService.ToolTip="New Tab (Ctrl+T)"
+            Padding="8,8">
+            <FontIcon Glyph="\uE710" FontSize="16" /> <!-- Add -->
+        </Button>
+
+        <!-- Tab Overview -->
+        <Button x:Name="TabOverviewButton"
+            Grid.Column="7"
+            Style="{StaticResource ToolbarButtonStyle}"
+            Command="{Binding ShowTabOverviewCommand}"
+            ToolTipService.ToolTip="Tab Overview (Ctrl+Shift+\)"
+            Padding="8,8">
+            <FontIcon Glyph="\uE8A4" FontSize="16" /> <!-- Grid -->
+        </Button>
+
+        <!-- Downloads -->
+        <Button x:Name="DownloadButton"
+            Grid.Column="8"
+            Style="{StaticResource ToolbarButtonStyle}"
+            Command="{Binding ShowDownloadsCommand}"
+            ToolTipService.ToolTip="Downloads (Ctrl+J)"
+            Padding="8,8"
+            Visibility="{Binding ShowDownloadsButton, Converter={StaticResource BoolToVisConverter}, Mode=OneWay}">
+            <Grid Width="24" Height="24">
+                <FontIcon Glyph="\uE896" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center" /> <!-- Download -->
+                <TextBlock x:Name="DownloadBadge"
+                    Text="{Binding ActiveDownloadCount, Mode=OneWay}"
+                    Style="{StaticResource LabelSmallTextStyle}"
+                    Foreground="{ThemeResource OnPrimaryBrush}"
+                    Background="{ThemeResource PrimaryBrush}"
+                    CornerRadius="10"
+                    Padding="4,0"
+                    MinWidth="18"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    TextAlignment="Center"
+                    Visibility="{Binding ActiveDownloadCount, Converter={StaticResource IntToVisibilityConverter}, Mode=OneWay}" />
+            </Grid>
+        </Button>
+
+        <!-- Overflow Menu -->
+        <Button x:Name="OverflowButton"
+            Grid.Column="9"
+            Style="{StaticResource ToolbarButtonStyle}"
+            Click="OnOverflowClick"
+            ToolTipService.ToolTip="More (Alt+F)"
+            Padding="8,8">
+            <FontIcon Glyph="\uE712" FontSize="16" /> <!-- More -->
+        </Button>
+    </Grid>
+</UserControl>
